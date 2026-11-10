@@ -1291,14 +1291,14 @@
 
     var docs = [];
     try {
-      var q = fsMod.query(fsMod.collection(db, "submissions"), fsMod.orderBy("submittedAt", "desc"), fsMod.limit(200));
+      var q = fsMod.query(fsMod.collection(db, "submissions"), fsMod.where("approved", "==", true), fsMod.orderBy("submittedAt", "desc"), fsMod.limit(200));
       var snap = await fsMod.getDocs(q);
       snap.forEach(function (s) { var d = s.data(); d.id = s.id; docs.push(d); });
       dbg("query A (orderBy+limit): " + docs.length + " doc(s)");
     } catch (e1) {
       dbgErr("query A failed: " + (e1 && e1.message ? e1.message : e1));
       try {
-        var snap2 = await fsMod.getDocs(fsMod.collection(db, "submissions"));
+        var snap2 = await fsMod.getDocs(fsMod.query(fsMod.collection(db, "submissions"), fsMod.where("approved", "==", true)));
         snap2.forEach(function (s) { var d = s.data(); d.id = s.id; docs.push(d); });
         dbg("query B (plain read): " + docs.length + " doc(s)");
       } catch (e2) {
