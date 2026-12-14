@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reviewer Profile — ARC Journals</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    .rvw-wrap { max-width: 860px; margin: 2.2rem auto 4.5rem; padding: 0 1.25rem; }
+
+    .rvw-gate { display: flex; flex-direction: column; align-items: center; gap: .9rem; padding: 3rem 0;
+      color: #66707f; font-size: .95rem; text-align: center; }
+    .rvw-gate i.big { font-size: 1.9rem; color: #1f3d7a; }
+
+    .rvw-error { display: none; background: #fdeeee; border: 1px solid #f2c2c2; color: #b91c1c; border-radius: 12px;
+      padding: 1.4rem 1.5rem; font-size: .92rem; line-height: 1.8; text-align: center; }
+    .rvw-error b { font-size: 1.05rem; }
+    .rvw-error a { color: #b91c1c; font-weight: 700; }
+    .rvw-error .btn { display: inline-flex; align-items: center; gap: .5rem; background: #1f3d7a; color: #fff;
+      border: none; text-decoration: none; padding: .6rem 1.2rem; border-radius: 9px;
+      font: 600 .86rem 'Inter', sans-serif; margin-top: 1rem; transition: background .15s; }
+    .rvw-error .btn:hover { background: #16305f; }
+
+    .rvw-card { background: #fff; border: 1px solid #e6e8ee; border-radius: 14px; padding: 1.9rem;
+      box-shadow: 0 6px 26px rgba(20,30,60,.08); }
+    .rvw-head { display: flex; gap: 1.4rem; align-items: flex-start; flex-wrap: wrap; }
+    .rvw-avatar-initial { width: 112px; height: 112px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font: 600 2.4rem 'Lora', serif; color: #fff;
+      background: linear-gradient(135deg,#1f3d7a,#3d5fa8); flex: 0 0 auto; }
+    .rvw-info { flex: 1; min-width: 240px; }
+    .rvw-badge { display: inline-flex; align-items: center; gap: .4rem; font: 600 .74rem 'Inter', sans-serif;
+      letter-spacing: .5px; text-transform: uppercase; color: #1e7b34; background: #eefaf0;
+      border: 1px solid #bfe5c8; padding: .28rem .8rem; border-radius: 999px; margin-bottom: .6rem; }
+    .rvw-name { margin: 0 0 .3rem; font-family: 'Lora', serif; font-size: 1.55rem; color: #1c2b4a; line-height: 1.25; }
+    .rvw-lines { color: #55607a; font-size: .9rem; line-height: 1.85; margin: 0; }
+    .rvw-lines i { width: 18px; color: #9aa3b5; }
+    .rvw-stat { display: flex; gap: .6rem; align-items: center; background: #f7f9fd; border: 1px solid #e4e9f3;
+      border-radius: 10px; padding: .7rem 1rem; margin-top: 1.3rem; font-size: .86rem; color: #4a5568; flex-wrap: wrap; }
+    .rvw-stat b { font-family: 'Lora', serif; font-size: 1.05rem; color: #1c2b4a; }
+    .rvw-stat .sep { color: #c9d3e8; }
+
+    .rvw-cta { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; margin: 1.5rem 0 0; }
+    .rvw-cta a { display: inline-flex; align-items: center; gap: .45rem; background: #fff; border: 1px solid #cdd9f0;
+      color: #1f3d7a; font: 600 .86rem 'Inter', sans-serif; padding: .6rem 1.15rem; border-radius: 9px;
+      text-decoration: none; transition: background .15s; }
+    .rvw-cta a:hover { background: #eef2fa; }
+    .rvw-cta a.gold { background: #1f3d7a; color: #fff; border-color: #1f3d7a; }
+    .rvw-cta a.gold:hover { background: #16305f; }
+
+    @media (max-width: 560px) { .rvw-head { flex-direction: column; } }
+  </style>
+</head>
+<body>
+<div class="site-wrapper">
+
+  <div class="top-bar">
+    <span><i class="fas fa-gavel"></i> 24/7 Legal Counsel</span>
+    <a href="tel:+8801712534626"><i class="fas fa-phone-alt"></i> +880 1712534626</a>
+    <a href="mailto:contact@arc.com"><i class="far fa-envelope"></i> contact@arc.com</a>
+    <a href="https://wa.me/8801712534626?text=Reviewer%20Application" target="_blank" class="whatsapp-link"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+    <a href="admin-login.html" class="login-link"><i class="fas fa-user-shield"></i> Log In</a>
+  </div>
+
+  <nav class="main-nav">
+    <div class="logo-area"><h1>ARC Journals</h1><p>Advocacy | Research | Results</p></div>
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <div class="hero-search">
+    <h2>Reviewer Profile</h2>
+    <div class="tagline">Public profile of a peer reviewer at ARC Journals</div>
+  </div>
+
+  <div class="rvw-wrap">
+
+    <div class="rvw-gate" id="rvwGate">
+      <i class="fas fa-circle-notch fa-spin big"></i>
+      <span>Loading reviewer profile...</span>
+    </div>
+
+    <div class="rvw-error" id="rvwError"></div>
+
+    <div id="rvwMain" style="display:none;">
+      <div class="rvw-card">
+        <div class="rvw-head">
+          <div class="rvw-avatar-initial" id="rvwAvatar"></div>
+          <div class="rvw-info">
+            <span class="rvw-badge"><i class="fas fa-check-circle"></i> Peer Reviewer — ARC Journals</span>
+            <h2 class="rvw-name" id="rvwName"></h2>
+            <p class="rvw-lines" id="rvwLines"></p>
+          </div>
+        </div>
+        <div class="rvw-stat" id="rvwStat"></div>
+      </div>
+
+      <div class="rvw-cta">
+        <a href="reviewers.html"><i class="fas fa-arrow-left"></i> All reviewer profiles</a>
+        <a class="gold" href="reviewer.html"><i class="fas fa-user-plus"></i> Become a reviewer too</a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col"><h4>ARC Journals</h4><p>University of Rajshahi.</p><p><i class="fas fa-phone"></i> +880 1712534626</p></div>
+      <div class="footer-col"><h4>Resources</h4><p><a href="reviewer.html">Apply as Reviewer</a></p><p><a href="#">Peer Review Guidelines</a></p></div>
+      <div class="footer-col"><h4>Publishing</h4><p><a href="#">Open Access Policy</a></p></div>
+    </div>
+    <div class="copyright">© 2026 ARC Journals</div>
+  </footer>
+</div>
+
+<script src="menu.js"></script>
+<script src="script.js"></script>
+<script src="footer.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD89i0iqHXWY6mG1P1ErFkf8Otbunsx6LU",
+    authDomain: "my-journal-a0eaa.firebaseapp.com",
+    projectId: "my-journal-a0eaa",
+    storageBucket: "my-journal-a0eaa.firebasestorage.app",
+    messagingSenderId: "577249786861",
+    appId: "1:577249786861:web:489745d30cd82b6ca6c5e4"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  /* ---------------- RVPROF-CORE-BEGIN (pure helpers — mirrored in the test harness) ---------------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function tsNum(v) {
+    if (v == null) return 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "string") { const n = Date.parse(v); return isNaN(n) ? 0 : n; }
+    if (typeof v.toMillis === "function") return v.toMillis();
+    return 0;
+  }
+  function fmtDate(v) {
+    const t = tsNum(v);
+    return t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  }
+  function initials(name) {
+    return String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
+  }
+  function isRevoked(d) {
+    const st = String(d.status || "active").toLowerCase();
+    return st === "revoked" || st === "rejected" || st === "inactive";
+  }
+  /* ---------------- RVPROF-CORE-END ---------------- */
+
+  const $ = (id) => document.getElementById(id);
+
+  function fail(html) {
+    $("rvwGate").style.display = "none";
+    const err = $("rvwError");
+    err.style.display = "block";
+    err.innerHTML = html;
+  }
+
+  /* ---------------- read ?id= ---------------- */
+  const rid = new URLSearchParams(location.search).get("id");
+  if (!rid || !/^[A-Za-z0-9_-]{10,64}$/.test(rid)) {
+    fail('<i class="fas fa-exclamation-triangle" style="font-size:1.6rem;display:block;margin-bottom:.6rem;"></i>' +
+      '<b>No reviewer specified.</b><br>' +
+      'This page shows one reviewer\u2019s public profile — open it from the <b>Reviewer Profiles</b> page (click a card).' +
+      '<br><a class="btn" href="reviewers.html"><i class="fas fa-arrow-left"></i> Back to all reviewers</a>');
+  } else {
+    boot(rid);
+  }
+
+  async function boot(id) {
+    let d = null, readErr = null;
+    try {
+      const snap = await getDoc(doc(db, "reviewers", id));
+      if (snap.exists()) d = snap.data();
+    } catch (e) { readErr = e; }
+
+    if (readErr) {
+      console.error("[ARC reviewer-profile] read failed:", readErr);
+      fail('<i class="fas fa-lock" style="font-size:1.6rem;display:block;margin-bottom:.6rem;"></i>' +
+        '<b>The profile could not be read.</b><br>' +
+        'The database refused access (Firestore Security Rules). The administrator must allow public reads on the ' +
+        '<b>reviewers</b> collection — the ready-made rules are in firestore-rules.txt.' +
+        '<br><a class="btn" href="reviewers.html"><i class="fas fa-arrow-left"></i> Back to all reviewers</a>');
+      return;
+    }
+    if (!d || isRevoked(d)) {
+      fail('<i class="fas fa-user-slash" style="font-size:1.6rem;display:block;margin-bottom:.6rem;"></i>' +
+        '<b>This reviewer profile is not available.</b><br>' +
+        'The profile does not exist or is no longer listed.' +
+        '<br><a class="btn" href="reviewers.html"><i class="fas fa-arrow-left"></i> Back to all reviewers</a>');
+      return;
+    }
+
+    const name = d.fullName || "ARC Journals Reviewer";
+    $("rvwAvatar").textContent = initials(name);
+    $("rvwName").textContent = name;
+    document.title = name + " — Reviewer Profile — ARC Journals";
+
+    const lines = [];
+    if (d.academicTitle) lines.push('<i class="fas fa-user-tie"></i> ' + esc(d.academicTitle));
+    if (d.institution) lines.push('<i class="fas fa-university"></i> ' + esc(d.institution));
+    if (d.country) lines.push('<i class="fas fa-globe-americas"></i> ' + esc(d.country));
+    $("rvwLines").innerHTML = lines.join("<br>") || '<i class="fas fa-circle-info"></i> Peer reviewer at ARC Journals.';
+
+    const since = fmtDate(d.promotedAt);
+    $("rvwStat").innerHTML =
+      '<span><i class="fas fa-certificate"></i> Verified peer reviewer</span>' +
+      (since ? '<span class="sep">|</span><span>Reviewer since <b>' + esc(since) + '</b></span>' : "") +
+      '<span class="sep">|</span><span>Assesses manuscripts in the editorial board\u2019s peer-review process</span>';
+
+    $("rvwGate").style.display = "none";
+    $("rvwMain").style.display = "block";
+  }
+</script>
+</body>
+</html>

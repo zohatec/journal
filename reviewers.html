@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reviewer Profiles — ARC Journals</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    .rvp-wrap { max-width: 1180px; margin: 2.5rem auto 4.5rem; padding: 0 1.25rem; }
+
+    .rvp-gate { display: flex; flex-direction: column; align-items: center; gap: .9rem; padding: 3rem 0;
+      color: #66707f; font-size: .95rem; text-align: center; }
+    .rvp-gate i.big { font-size: 1.9rem; color: #1f3d7a; }
+
+    .rvp-intro { background: #fff; border: 1px solid #e6e8ee; border-radius: 14px; padding: 1.4rem 1.6rem;
+      box-shadow: 0 6px 26px rgba(20,30,60,.08); margin-bottom: 1.6rem;
+      display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+    .rvp-intro p { flex: 1; min-width: 240px; margin: 0; color: #4a5568; font-size: .93rem; line-height: 1.75; }
+    .rvp-intro a.rvp-cta { display: inline-flex; align-items: center; gap: .5rem; background: #1f3d7a; color: #fff;
+      border: none; text-decoration: none; padding: .72rem 1.35rem; border-radius: 10px;
+      font: 600 .9rem 'Inter', sans-serif; transition: background .15s; }
+    .rvp-intro a.rvp-cta:hover { background: #16305f; }
+
+    .rvp-count { font-size: .84rem; color: #8a92a1; margin: 0 0 1rem; }
+
+    .rvp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+    .rvp-card { display: block; background: #fff; border: 1px solid #e6e8ee; border-radius: 12px;
+      padding: 1.15rem 1.2rem; box-shadow: 0 2px 10px rgba(20,30,60,.05); text-decoration: none;
+      transition: border-color .15s, box-shadow .15s, transform .12s; animation: rvpIn .5s ease both; }
+    .rvp-card:nth-child(2) { animation-delay: .05s; } .rvp-card:nth-child(3) { animation-delay: .1s; }
+    .rvp-card:nth-child(4) { animation-delay: .15s; } .rvp-card:nth-child(5) { animation-delay: .2s; }
+    .rvp-card:nth-child(6) { animation-delay: .25s; }
+    @keyframes rvpIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .rvp-card:hover { border-color: #c9d3e8; box-shadow: 0 8px 24px rgba(20,30,60,.12); transform: translateY(-2px); }
+    .rvp-head { display: flex; gap: .85rem; align-items: center; margin-bottom: .7rem; }
+    .rvp-av { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font: 600 1.3rem 'Lora', serif; color: #fff; background: linear-gradient(135deg,#1f3d7a,#3d5fa8); flex: 0 0 auto; }
+    .rvp-name { margin: 0; font-family: 'Lora', serif; font-size: 1.05rem; color: #1c2b4a; line-height: 1.3; }
+    .rvp-role { font-size: .74rem; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: #1f3d7a;
+      margin-top: .2rem; display: inline-flex; align-items: center; gap: .3rem; }
+    .rvp-meta { margin: 0; font-size: .85rem; color: #55607a; line-height: 1.7; }
+    .rvp-meta i { width: 17px; color: #9aa3b5; }
+    .rvp-more { margin: .8rem 0 0; font: 600 .8rem 'Inter', sans-serif; color: #1f3d7a; display: inline-flex;
+      align-items: center; gap: .4rem; }
+
+    .rvp-empty { background: #fff; border: 1px dashed #d9dfeb; border-radius: 14px; padding: 2.2rem 1.5rem;
+      text-align: center; color: #8a92a1; font-size: .92rem; line-height: 1.8; }
+    .rvp-empty .btn { display: inline-flex; align-items: center; gap: .5rem; background: #1f3d7a; color: #fff;
+      border: none; text-decoration: none; padding: .72rem 1.35rem; border-radius: 10px;
+      font: 600 .9rem 'Inter', sans-serif; margin-top: .9rem; transition: background .15s; }
+    .rvp-empty .btn:hover { background: #16305f; }
+  </style>
+</head>
+<body>
+<div class="site-wrapper">
+
+  <div class="top-bar">
+    <span><i class="fas fa-gavel"></i> 24/7 Legal Counsel</span>
+    <a href="tel:+8801712534626"><i class="fas fa-phone-alt"></i> +880 1712534626</a>
+    <a href="mailto:contact@arc.com"><i class="far fa-envelope"></i> contact@arc.com</a>
+    <a href="https://wa.me/8801712534626?text=Reviewer%20Application" target="_blank" class="whatsapp-link"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+    <a href="admin-login.html" class="login-link"><i class="fas fa-user-shield"></i> Log In</a>
+  </div>
+
+  <nav class="main-nav">
+    <div class="logo-area"><h1>ARC Journals</h1><p>Advocacy | Research | Results</p></div>
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <div class="hero-search">
+    <h2>Reviewer Profiles</h2>
+    <div class="tagline">The experts who safeguard the quality of research published on ARC Journals</div>
+  </div>
+
+  <div class="rvp-wrap">
+
+    <div class="rvp-intro">
+      <p>Our peer reviewers evaluate every manuscript before publication. Each approved reviewer has a public
+        profile on this page — click a card to open it. Want to join them?</p>
+      <a class="rvp-cta" href="reviewer.html"><i class="fas fa-user-plus"></i> Apply as Reviewer</a>
+    </div>
+
+    <p class="rvp-count" id="rvpCount"></p>
+
+    <div class="rvp-gate" id="rvpGate">
+      <i class="fas fa-circle-notch fa-spin big"></i>
+      <span>Loading reviewer profiles...</span>
+    </div>
+
+    <div class="rvp-grid" id="rvpGrid" style="display:none;"></div>
+
+    <div class="rvp-empty" id="rvpEmpty" style="display:none;">
+      <i class="fas fa-user-secret" style="font-size:1.9rem;display:block;margin-bottom:.7rem;color:#b9c6e0;"></i>
+      <b>No reviewer profiles have been published yet.</b><br>
+      Approved reviewers appear here automatically once the editorial board confirms their applications.<br>
+      If you applied, your profile will show up here after approval.
+      <br><a class="btn" href="reviewer.html"><i class="fas fa-user-plus"></i> Apply as Reviewer</a>
+    </div>
+
+    <div class="rvp-empty" id="rvpError" style="display:none;">
+      <i class="fas fa-triangle-exclamation" style="font-size:1.9rem;display:block;margin-bottom:.7rem;color:#b91c1c;"></i>
+      <b>The reviewer profiles could not be loaded.</b><br>
+      The database refused access (Firestore Security Rules). The administrator must allow public reads on the
+      <b>reviewers</b> collection — the ready-made rules are in firestore-rules.txt (see the install guide).
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col"><h4>ARC Journals</h4><p>University of Rajshahi.</p><p><i class="fas fa-phone"></i> +880 1712534626</p></div>
+      <div class="footer-col"><h4>Resources</h4><p><a href="reviewer.html">Apply as Reviewer</a></p><p><a href="#">Peer Review Guidelines</a></p></div>
+      <div class="footer-col"><h4>Publishing</h4><p><a href="#">Open Access Policy</a></p></div>
+    </div>
+    <div class="copyright">© 2026 ARC Journals</div>
+  </footer>
+</div>
+
+<script src="menu.js"></script>
+<script src="script.js"></script>
+<script src="footer.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+  import { getFirestore, collection, getDocs, query, where }
+    from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD89i0iqHXWY6mG1P1ErFkf8Otbunsx6LU",
+    authDomain: "my-journal-a0eaa.firebaseapp.com",
+    projectId: "my-journal-a0eaa",
+    storageBucket: "my-journal-a0eaa.firebasestorage.app",
+    messagingSenderId: "577249786861",
+    appId: "1:577249786861:web:489745d30cd82b6ca6c5e4"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  /* ---------------- RVLIST-CORE-BEGIN (pure helpers — mirrored in the test harness) ---------------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function tsNum(v) {
+    if (v == null) return 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "string") { const n = Date.parse(v); return isNaN(n) ? 0 : n; }
+    if (typeof v.toMillis === "function") return v.toMillis();
+    return 0;
+  }
+  function fmtDate(v) {
+    const t = tsNum(v);
+    return t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  }
+  function initials(name) {
+    return String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
+  }
+  function isActiveReviewer(d) {
+    const st = String(d.status || "active").toLowerCase();
+    return st === "active" || st === "approved";
+  }
+  function reviewerCard(d) {
+    const link = "reviewer-profile.html?id=" + encodeURIComponent(d.id);
+    return '<a class="rvp-card" href="' + link + '">' +
+        '<div class="rvp-head">' +
+          '<div class="rvp-av">' + esc(initials(d.fullName)) + "</div>" +
+          "<div>" +
+            '<h3 class="rvp-name">' + esc(d.fullName || "(Unnamed reviewer)") + "</h3>" +
+            '<span class="rvp-role"><i class="fas fa-check-circle"></i> Peer Reviewer</span>' +
+          "</div>" +
+        "</div>" +
+        '<p class="rvp-meta">' +
+          (d.institution ? '<i class="fas fa-university"></i> ' + esc(d.institution) + "<br>" : "") +
+          (d.country ? '<i class="fas fa-globe-americas"></i> ' + esc(d.country) + "<br>" : "") +
+          (tsNum(d.promotedAt) ? '<i class="fas fa-calendar-alt"></i> Reviewer since ' + esc(fmtDate(d.promotedAt)) : "") +
+        "</p>" +
+        '<span class="rvp-more">View profile <i class="fas fa-arrow-right"></i></span>' +
+      "</a>";
+  }
+  /* ---------------- RVLIST-CORE-END ---------------- */
+
+  const gate = document.getElementById("rvpGate");
+  const grid = document.getElementById("rvpGrid");
+  const emptyBox = document.getElementById("rvpEmpty");
+  const errorBox = document.getElementById("rvpError");
+  const countEl = document.getElementById("rvpCount");
+
+  async function loadReviewers() {
+    let list = [], readErr = null;
+    /* filtered read first — if some old document is missing the status
+       field the where() query is refused, so fall back to a full read */
+    try {
+      const q = query(collection(db, "reviewers"), where("status", "==", "active"));
+      const snap = await getDocs(q);
+      snap.forEach((s) => { const d = s.data(); d.id = s.id; list.push(d); });
+    } catch (e1) {
+      console.warn("[ARC reviewers] filtered read failed, falling back to full read:", e1);
+      try {
+        const snap = await getDocs(collection(db, "reviewers"));
+        list = [];
+        snap.forEach((s) => { const d = s.data(); d.id = s.id; if (isActiveReviewer(d)) list.push(d); });
+      } catch (e2) { readErr = e2; }
+    }
+    list.sort((a, b) => tsNum(b.promotedAt) - tsNum(a.promotedAt));
+
+    gate.style.display = "none";
+    if (readErr) {
+      console.error("[ARC reviewers] read failed:", readErr);
+      errorBox.style.display = "block";
+      return;
+    }
+    countEl.textContent = list.length
+      ? list.length + " approved reviewer" + (list.length === 1 ? "" : "s") + " — click a card to open the profile"
+      : "";
+    if (!list.length) { emptyBox.style.display = "block"; return; }
+    grid.innerHTML = list.map(reviewerCard).join("");
+    grid.style.display = "grid";
+  }
+  loadReviewers();
+</script>
+</body>
+</html>

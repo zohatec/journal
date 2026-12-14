@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apply as Reviewer — ARC Journals</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- EmailJS SDK — notifies the editorial board when a new application arrives -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    .rv-wrap { max-width: 880px; margin: 2.5rem auto 4.5rem; padding: 0 1.25rem; }
+    .rv-card { background: #fff; border: 1px solid #e6e8ee; border-radius: 14px; padding: 2rem;
+      box-shadow: 0 6px 26px rgba(20,30,60,.08); margin-bottom: 1.6rem; }
+    .rv-card h2 { margin: 0 0 .55rem; font-family: 'Lora', serif; font-size: 1.42rem; color: #1c2b4a; line-height: 1.3; }
+    .rv-card h2 i { color: #1f3d7a; margin-right: .45rem; }
+    .rv-kicker { display: inline-flex; align-items: center; gap: .45rem; font: 600 .74rem 'Inter', sans-serif;
+      letter-spacing: .6px; text-transform: uppercase; color: #1f3d7a; background: #eef2fa;
+      border: 1px solid #d9e1f2; padding: .28rem .8rem; border-radius: 999px; margin-bottom: .9rem; }
+    .rv-prose p { margin: 0 0 .85rem; color: #4a5568; font-size: .95rem; line-height: 1.8; }
+    .rv-prose p:last-child { margin-bottom: 0; }
+    .rv-prose b { color: #1c2b4a; }
+
+    /* welcome hero card */
+    .rv-welcome { background: linear-gradient(135deg, #1f3d7a 0%, #16305f 100%); border: none; color: #fff; }
+    .rv-welcome .rv-kicker { color: #ebc7b5; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.22); }
+    .rv-welcome h2 { color: #fff; }
+    .rv-welcome h2 i { color: #ebc7b5; }
+    .rv-welcome p { color: rgba(255,255,255,.88); font-size: .96rem; line-height: 1.75; margin: 0 0 1.3rem; }
+    .rv-btn-row { display: flex; gap: .7rem; flex-wrap: wrap; }
+    .rv-btn { display: inline-flex; align-items: center; gap: .5rem; border: none; text-decoration: none;
+      padding: .78rem 1.5rem; border-radius: 10px; font: 600 .92rem 'Inter', sans-serif; cursor: pointer;
+      transition: background .15s, transform .12s; }
+    .rv-btn:active { transform: scale(.99); }
+    .rv-btn-gold { background: #ebc7b5; color: #402312; }
+    .rv-btn-gold:hover { background: #e3b6a1; }
+    .rv-btn-ghost { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+    .rv-btn-ghost:hover { background: rgba(255,255,255,.24); }
+
+    /* benefits grid */
+    .rv-benefits { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .9rem; }
+    .rv-benefit { background: #f7f9fd; border: 1px solid #e4e9f3; border-radius: 12px; padding: 1.05rem 1.1rem; }
+    .rv-benefit i { font-size: 1.15rem; color: #1f3d7a; display: block; margin-bottom: .5rem; }
+    .rv-benefit h3 { margin: 0 0 .35rem; font-family: 'Lora', serif; font-size: 1rem; color: #1c2b4a; }
+    .rv-benefit p { margin: 0; font-size: .85rem; color: #55607a; line-height: 1.65; }
+
+    /* how it works */
+    .rv-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
+    .rv-step { position: relative; background: #fff; border: 1px solid #e6e8ee; border-radius: 12px;
+      padding: 1.05rem 1.05rem 1rem 1.05rem; }
+    .rv-step .n { position: absolute; top: -.85rem; left: 1rem; width: 30px; height: 30px; border-radius: 50%;
+      background: #1f3d7a; color: #fff; font: 700 .9rem 'Inter', sans-serif; display: flex; align-items: center;
+      justify-content: center; box-shadow: 0 4px 12px rgba(31,61,122,.35); }
+    .rv-step h3 { margin: .5rem 0 .35rem; font-family: 'Lora', serif; font-size: 1rem; color: #1c2b4a; }
+    .rv-step p { margin: 0; font-size: .85rem; color: #55607a; line-height: 1.65; }
+
+    /* application form (same look as submit.html) */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem 1.3rem; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-weight: 600; font-size: .88rem; margin-bottom: .45rem; color: #25355a; }
+    .form-group label .req { color: #c0392b; }
+    .form-group input[type="text"], .form-group input[type="email"] {
+      width: 100%; padding: .72rem .9rem; border: 1px solid #d3d8e2; border-radius: 9px;
+      font: inherit; font-size: .93rem; background: #fbfcfe; color: #222; transition: border-color .15s, box-shadow .15s;
+    }
+    .form-group input:focus { outline: none; border-color: #2a4a8d; background: #fff; box-shadow: 0 0 0 3px rgba(42,74,141,.13); }
+    .file-hint { font-size: .78rem; color: #8a92a1; margin-top: .38rem; line-height: 1.5; }
+    #applyBtn { margin-top: 1.7rem; width: 100%; background: #1f3d7a; color: #fff; border: none; padding: .9rem 2rem;
+      border-radius: 11px; font: inherit; font-size: 1.02rem; font-weight: 600; cursor: pointer;
+      transition: background .18s, transform .12s; }
+    #applyBtn:hover:not(:disabled) { background: #16305f; }
+    #applyBtn:active:not(:disabled) { transform: scale(.995); }
+    #applyBtn:disabled { opacity: .62; cursor: not-allowed; }
+    .status-box { display: none; margin-top: 1.3rem; padding: 1rem 1.15rem; border-radius: 11px; font-size: .94rem;
+      line-height: 1.75; border: 1px solid transparent; }
+    .status-box.loading { display: block; background: #eef4ff; border-color: #bfd6f9; color: #1d4ed8; }
+    .status-box.success { display: block; background: #ecf9f0; border-color: #b9e4c7; color: #15803d; }
+    .status-box.error { display: block; background: #fdeeee; border-color: #f2c2c2; color: #b91c1c; }
+    .status-box a { color: inherit; font-weight: 700; text-decoration: underline; }
+    .apply-note { margin-top: 1rem; font-size: .8rem; color: #8a92a1; text-align: center; line-height: 1.6; }
+
+    .rv-links { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; margin-top: .3rem; }
+    .rv-links a { display: inline-flex; align-items: center; gap: .45rem; background: #fff; border: 1px solid #cdd9f0;
+      color: #1f3d7a; font: 600 .84rem 'Inter', sans-serif; padding: .55rem 1.05rem; border-radius: 9px;
+      text-decoration: none; transition: background .15s; }
+    .rv-links a:hover { background: #eef2fa; }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .rv-steps { grid-template-columns: 1fr; }
+      .rv-card { padding: 1.4rem 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="site-wrapper">
+
+  <div class="top-bar">
+    <span><i class="fas fa-gavel"></i> 24/7 Legal Counsel</span>
+    <a href="tel:+8801712534626"><i class="fas fa-phone-alt"></i> +880 1712534626</a>
+    <a href="mailto:contact@arc.com"><i class="far fa-envelope"></i> contact@arc.com</a>
+    <a href="https://wa.me/8801712534626?text=Reviewer%20Application" target="_blank" class="whatsapp-link"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+    <a href="admin-login.html" class="login-link"><i class="fas fa-user-shield"></i> Log In</a>
+  </div>
+
+  <nav class="main-nav">
+    <div class="logo-area"><h1>ARC Journals</h1><p>Advocacy | Research | Results</p></div>
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <div class="hero-search">
+    <h2>Apply as Reviewer</h2>
+    <div class="tagline">Join the peer-review community of ARC Journals and help uphold the quality of published research</div>
+  </div>
+
+  <div class="rv-wrap">
+
+    <!-- welcome -->
+    <div class="rv-card rv-welcome">
+      <span class="rv-kicker"><i class="fas fa-hands"></i> Peer Review Center</span>
+      <h2>Welcome, future reviewer</h2>
+      <p>ARC Journals publishes research across fourteen disciplines, and every article is checked by
+        independent experts before it goes live. By joining our reviewer community you put your expertise
+        to work, stay close to the newest scholarship in your field, and receive public recognition for it.</p>
+      <div class="rv-btn-row">
+        <a class="rv-btn rv-btn-gold" href="#applyForm"><i class="fas fa-user-plus"></i> Apply as a Reviewer</a>
+        <a class="rv-btn rv-btn-ghost" href="reviewers.html"><i class="fas fa-users"></i> View Reviewer Profiles</a>
+      </div>
+    </div>
+
+    <!-- what is peer review -->
+    <div class="rv-card rv-prose">
+      <span class="rv-kicker"><i class="fas fa-circle-info"></i> The Basics</span>
+      <h2>What is Peer Review?</h2>
+      <p>Peer review is the quality gate of academic publishing. When a manuscript arrives at ARC Journals,
+        it is sent to independent researchers — "peers" — who work in the same field as the author. They read
+        the manuscript closely and judge its <b>originality, methodology, accuracy and contribution</b> to the
+        discipline, so that only sound, well-argued research is published under our name.</p>
+      <h2>Why Peer Review Matters</h2>
+      <p>Peer review is the foundation of credible research. For <b>authors</b>, a careful review means
+        invaluable feedback that makes their work stronger and more citable. For <b>readers</b>, it guarantees
+        that what they read has already been examined and approved by experts. And for <b>reviewers</b>, it is
+        one of the most respected forms of service to the academic community — a contribution that journals,
+        employers and funding bodies all recognise.</p>
+    </div>
+
+    <!-- benefits -->
+    <div class="rv-card">
+      <span class="rv-kicker"><i class="fas fa-award"></i> Why Join</span>
+      <h2>The Benefits of Becoming a Reviewer</h2>
+      <div class="rv-benefits">
+        <div class="rv-benefit">
+          <i class="fas fa-brain"></i>
+          <h3>Enhance Your Expertise</h3>
+          <p>Reviewing manuscripts keeps you at the forefront of your field — you see new research, methods
+            and debates before they reach print, and sharpen your critical thinking along the way.</p>
+        </div>
+        <div class="rv-benefit">
+          <i class="fas fa-id-card"></i>
+          <h3>A Public Reviewer Profile</h3>
+          <p>Once approved, your profile appears on the ARC Journals <a href="reviewers.html" style="color:#1f3d7a;font-weight:600;">Reviewer Profiles</a>
+            page — a verifiable record of your contribution that you can share with anyone.</p>
+        </div>
+        <div class="rv-benefit">
+          <i class="fas fa-certificate"></i>
+          <h3>Certificate of Appreciation</h3>
+          <p>Every completed review is acknowledged with a Certificate of Appreciation from the editorial
+            board — a noteworthy addition to your professional portfolio.</p>
+        </div>
+        <div class="rv-benefit">
+          <i class="fas fa-pen-fancy"></i>
+          <h3>Sharper Research &amp; Writing</h3>
+          <p>Assessing other researchers' work refines your own. Exposure to diverse designs, styles and
+            arguments strengthens your writing and boosts your confidence as an author.</p>
+        </div>
+        <div class="rv-benefit">
+          <i class="fas fa-user-tie"></i>
+          <h3>A Pathway to Editorial Roles</h3>
+          <p>Outstanding reviewers may be invited to join the editorial board — a leadership role that lets
+            you influence the direction of the journal and your field.</p>
+        </div>
+        <div class="rv-benefit">
+          <i class="fas fa-network-wired"></i>
+          <h3>Network with Fellow Experts</h3>
+          <p>Peer review connects you with researchers across disciplines and countries, often leading to
+            collaborations, citations and lasting professional relationships.</p>
+        </div>
+        <div class="rv-benefit">
+          <i class="fas fa-seedling"></i>
+          <h3>Make a Meaningful Contribution</h3>
+          <p>Your assessments protect the integrity of published research and guide authors toward better
+            work — a service the whole academic community benefits from.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- how it works -->
+    <div class="rv-card">
+      <span class="rv-kicker"><i class="fas fa-list-check"></i> The Process</span>
+      <h2>How It Works</h2>
+      <div class="rv-steps">
+        <div class="rv-step">
+          <span class="n">1</span>
+          <h3>Apply</h3>
+          <p>Fill in the short form below. No account or fee is needed — it takes about two minutes.</p>
+        </div>
+        <div class="rv-step">
+          <span class="n">2</span>
+          <h3>Editorial check</h3>
+          <p>The editorial board verifies your affiliation and academic background. You do not need to
+            follow up — approved reviewers are published on the site.</p>
+        </div>
+        <div class="rv-step">
+          <span class="n">3</span>
+          <h3>Your profile goes live</h3>
+          <p>Once approved, your public reviewer profile appears on the Reviewer Profiles page, and the
+            board may invite you to review manuscripts in your field.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- application form -->
+    <form id="applyForm" class="rv-card" novalidate>
+      <span class="rv-kicker"><i class="fas fa-file-signature"></i> Application</span>
+      <h2>Reviewer Application Form</h2>
+      <p class="form-intro" style="margin:0 0 1.4rem;color:#66707f;font-size:.93rem;line-height:1.6;">
+        Fields marked with a star (<span style="color:#c0392b;">*</span>) are required.
+        Your details are visible to the editorial board only — they are used to evaluate your application
+        and, once approved, to build your public reviewer profile (name, institution and country only).</p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="rvName">Full Name <span class="req">*</span></label>
+          <input type="text" id="rvName" placeholder="e.g. Prof. Md. Rakib Hasan" autocomplete="name">
+          <div class="file-hint">As it should appear on your public reviewer profile</div>
+        </div>
+        <div class="form-group">
+          <label for="rvEmail">Email Address <span class="req">*</span></label>
+          <input type="email" id="rvEmail" placeholder="e.g. rakib@example.com" autocomplete="email">
+          <div class="file-hint">The editorial board uses this to contact you — it stays private</div>
+        </div>
+        <div class="form-group">
+          <label for="rvInstitution">Institution / Affiliation <span class="req">*</span></label>
+          <input type="text" id="rvInstitution" placeholder="e.g. University of Rajshahi" autocomplete="organization">
+          <div class="file-hint">Your university, college, institute or organisation</div>
+        </div>
+        <div class="form-group">
+          <label for="rvCountry">Country <span class="req">*</span></label>
+          <input type="text" id="rvCountry" placeholder="e.g. Bangladesh" autocomplete="country-name">
+        </div>
+      </div>
+
+      <button type="submit" id="applyBtn"><i class="fas fa-paper-plane"></i> Submit Application</button>
+      <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+      <p class="apply-note">Applying does not guarantee acceptance — every application is checked by the editorial board.</p>
+    </form>
+
+    <div class="rv-links">
+      <a href="reviewers.html"><i class="fas fa-users"></i> See our current reviewers</a>
+      <a href="submit.html"><i class="fas fa-paper-plane"></i> Submit an article instead</a>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col"><h4>ARC Journals</h4><p>University of Rajshahi.</p><p><i class="fas fa-phone"></i> +880 1712534626</p></div>
+      <div class="footer-col"><h4>Resources</h4><p><a href="reviewers.html">Reviewer Profiles</a></p><p><a href="#">Peer Review Guidelines</a></p></div>
+      <div class="footer-col"><h4>Publishing</h4><p><a href="#">Open Access Policy</a></p></div>
+    </div>
+    <div class="copyright">© 2026 ARC Journals</div>
+  </footer>
+</div>
+
+<script src="menu.js"></script>
+<script src="script.js"></script>
+<script src="footer.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+  import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+  /* ---------------- Firebase ---------------- */
+  const firebaseConfig = {
+    apiKey: "AIzaSyD89i0iqHXWY6mG1P1ErFkf8Otbunsx6LU",
+    authDomain: "my-journal-a0eaa.firebaseapp.com",
+    projectId: "my-journal-a0eaa",
+    storageBucket: "my-journal-a0eaa.firebasestorage.app",
+    messagingSenderId: "577249786861",
+    appId: "1:577249786861:web:489745d30cd82b6ca6c5e4"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  /* ---------------- EmailJS — admin notification ----------------
+     One template serves every reviewer email (new-application alert here,
+     approve/reject replies from admin.html). The site owner creates a
+     "Reviewer notification" template in the EmailJS dashboard and either
+     hard-codes its ID below or pastes it in the admin dashboard box
+     (saved in localStorage "arcReviewerTemplateId" — the same key admin.html
+     uses). Empty = emails are skipped silently and everything else keeps
+     working (the application is always saved to Firestore). */
+  const EMAILJS_PUBLIC_KEY = "ttN27BmvjDkBRaCDP";  /* verified working 2026-11-03 — keep in sync with submit.html/admin.html */
+  const EMAILJS_SERVICE_ID = "service_2d8znb7";
+  const EMAILJS_REVIEWER_TEMPLATE_DEFAULT = "";    /* e.g. "template_a1b2c3d" */
+  const ADMIN_ALERT_EMAILS = ["ssbcpoint@gmail.com", "zulfiquarcyberlaw@gmail.com"];
+
+  let REVIEWER_TEMPLATE_ID = EMAILJS_REVIEWER_TEMPLATE_DEFAULT;
+  try { REVIEWER_TEMPLATE_ID = (localStorage.getItem("arcReviewerTemplateId") || EMAILJS_REVIEWER_TEMPLATE_DEFAULT || "").trim(); } catch (e) {}
+  function rvTplId() { return (REVIEWER_TEMPLATE_ID || "").trim(); }
+
+  let emailjsReady = false;
+  try {
+    if (typeof emailjs !== "undefined") { emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); emailjsReady = true; }
+    else console.warn("[ARC reviewer] EmailJS SDK not loaded — the application still works, the admin alert email is skipped.");
+  } catch (e) { console.warn("[ARC reviewer] EmailJS init failed:", e); }
+
+  /* ---------------- elements ---------------- */
+  const form = document.getElementById("applyForm");
+  const nameEl = document.getElementById("rvName");
+  const emailEl = document.getElementById("rvEmail");
+  const instEl = document.getElementById("rvInstitution");
+  const countryEl = document.getElementById("rvCountry");
+  const submitBtn = document.getElementById("applyBtn");
+  const statusBox = document.getElementById("statusBox");
+  const originalBtnHtml = submitBtn.innerHTML;
+
+  /* ---------------- RV-CORE-BEGIN (pure helpers — mirrored in the test harness) ---------------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function validateApplication(v) {
+    if (!v.fullName || v.fullName.trim().length < 2) return "Please enter your full name.";
+    if (!v.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim())) return "Please enter a valid email address.";
+    if (!v.institution || v.institution.trim().length < 2) return "Please enter your institution or affiliation.";
+    if (!v.country || v.country.trim().length < 2) return "Please enter your country.";
+    return null;
+  }
+  function rvEmailParams(adminEmail, v, appId) {
+    const dashLink = new URL("admin.html", location.href).href;
+    return {
+      to_email: adminEmail, email: adminEmail, recipient: adminEmail,
+      from_name: "ARC Journals Website",
+      subject: "New reviewer application: " + (v.fullName || "unknown"),
+      applicant_name: v.fullName || "", applicant_email: v.email || "",
+      applicant_institution: v.institution || "", applicant_country: v.country || "",
+      application_id: appId || "",
+      admin_link: dashLink,
+      message: "A new reviewer application has arrived on ARC Journals.\n\n" +
+        "Name: " + (v.fullName || "-") + "\n" +
+        "Email: " + (v.email || "-") + "\n" +
+        "Institution: " + (v.institution || "-") + "\n" +
+        "Country: " + (v.country || "-") + "\n\n" +
+        "Open the admin dashboard to approve or reject it:\n" + dashLink +
+        (appId ? "\n\nApplication ID: " + appId : "")
+    };
+  }
+  /* ---------------- RV-CORE-END ---------------- */
+
+  function setStatus(type, html) {
+    statusBox.className = "status-box " + type;
+    statusBox.innerHTML = html;
+    if (type === "error") statusBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  /* ---------------- submit flow ----------------
+     1) the application is ALWAYS saved to Firestore (the queue the admin
+        dashboard reads), 2) then a best-effort EmailJS alert goes to the
+        editorial board — an email failure never loses the application. */
+  let submitting = false;
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const v = {
+      fullName: nameEl.value.trim(),
+      email: emailEl.value.trim(),
+      institution: instEl.value.trim(),
+      country: countryEl.value.trim()
+    };
+    const vErr = validateApplication(v);
+    if (vErr) { setStatus("error", '<i class="fas fa-exclamation-circle"></i> ' + vErr); return; }
+
+    submitting = true;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+    try {
+      setStatus("loading", '<i class="fas fa-spinner fa-spin"></i> <b>Sending your application...</b>');
+      const docRef = await addDoc(collection(db, "reviewerApplications"), {
+        fullName: v.fullName,
+        email: v.email,
+        institution: v.institution,
+        country: v.country,
+        status: "pending",
+        appliedAt: Date.now()
+      });
+      console.log("[ARC reviewer] application saved, id:", docRef.id);
+
+      /* best-effort alert to the editorial board */
+      let emailNote = "";
+      if (!rvTplId()) {
+        emailNote = "";
+        console.info("[ARC reviewer] no reviewer-notification template configured — skipping the admin alert email (set arcReviewerTemplateId, see README).");
+      } else if (!emailjsReady) {
+        emailNote = '<br><small style="display:block;margin-top:4px;opacity:.9;">Note: the email service is unavailable right now, but your application was received.</small>';
+      } else {
+        let sent = 0, lastErr = "";
+        for (const adminEmail of ADMIN_ALERT_EMAILS) {
+          try {
+            await emailjs.send(EMAILJS_SERVICE_ID, rvTplId(), rvEmailParams(adminEmail, v, docRef.id));
+            sent++;
+          } catch (err) {
+            lastErr = (err && (err.text || err.message)) ? String(err.text || err.message) : String(err);
+            console.warn("[ARC reviewer] admin alert failed (" + adminEmail + "):", lastErr);
+          }
+        }
+        if (sent > 0) {
+          emailNote = '<br><small style="display:block;margin-top:4px;opacity:.9;">The editorial board has been notified by email.</small>';
+        } else {
+          emailNote = '<br><small style="display:block;margin-top:4px;opacity:.9;">Note: your application was received, but the notification email to the editorial board could not be sent' +
+            (lastErr ? " (the email service said: " + esc(lastErr) + ")" : "") + '.</small>';
+        }
+      }
+
+      setStatus("success",
+        '<i class="fas fa-check-circle"></i> <b>Application received!</b><br>' +
+        'Thank you, <b>' + esc(v.fullName) + '</b> — the editorial board will now check your application.' + emailNote +
+        '<br>If it is approved, your public reviewer profile will appear on the <a href="reviewers.html">Reviewer Profiles</a> page.' +
+        '<br><small>Please check your spam folder if you expect an email and do not see it — marking it "Not Spam" helps future emails reach you.</small>');
+
+      form.reset();
+      window.scrollTo({ top: form.offsetTop - 100, behavior: "smooth" });
+
+    } catch (err) {
+      console.error("[ARC reviewer] application failed:", err);
+      let msg = err && err.message ? err.message : String(err);
+      if (/permission|PERMISSION|unauthorized|Unauthenticated/i.test(msg)) {
+        msg = "The database refused to save the application (Firestore Security Rules issue). " +
+          "The administrator must publish the updated rules from firestore-rules.txt — see the install guide. Details: " + msg;
+      }
+      setStatus("error",
+        '<i class="fas fa-times-circle"></i> <b>The application could not be sent:</b><br>' + esc(msg) +
+        '<br><small>Please copy or screenshot this red message and report it. The button is active again — you can retry.</small>');
+    } finally {
+      submitting = false;
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnHtml;
+    }
+  });
+</script>
+</body>
+</html>

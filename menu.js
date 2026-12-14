@@ -1,6 +1,37 @@
 // menu.js - Dynamic menu with Donate dropdown (click toggles on all devices, hover works on desktop)
 // v3 — admins get a shield icon in the top bar and the button opens the admin dashboard (see ADMIN_EMAILS + initAccountButton below).
+// v4 — সাব-ডোমেইন সাপোর্ট (Task 46): hostname দেখে মেনু-লিংক সঠিক ডোমেইনে যায়।
+// v5 — চূড়ান্ত সিদ্ধান্ত (Task 46b): reviewer পেজগুলো মূল জার্নাল সাইটেই
+//      থাকবে — মেনুতে "Apply as Reviewer" এখন এই সাইটের reviewer.html-এই
+//      যায় (relative লিংক)। ভবিষ্যতে কখনো reviewer সাব-ডোমেইনে সাইট তুললেও
+//      একই ফাইল কাজ করবে: ওখানে hostname দেখে অ্যাপ্লাই-পেজ=index.html আর
+//      Home/Journals ইত্যাদি মূল সাইটের অ্যাবসোলিউট লিংক হয়ে যাবে।
 (function() {
+  /* ============================================================
+     v5 — REVIEWER MENU CONFIG (Task 46b)
+     ------------------------------------------------------------
+     • reviewer পেজগুলো মূল সাইটেই থাকে — Apply as Reviewer →
+       reviewer.html, Reviewer Profiles → reviewers.html (relative)
+     • SITE_BASE      = মূল জার্নাল সাইটের ঠিকানা (Home, Articles,
+       Journals, Submit, Donate, login, profile ইত্যাদি পেজ এখানেই)
+     • REVIEWER_HOST  = শুধু তখনই দরকার যদি এই ফাইলটা কখনো reviewer
+       সাব-ডোমেইনে ডিপ্লয় করা হয় — তখন বর্তমান hostname-এর সাথে মিলিয়ে
+       ব্রাউজার বুঝবে reviewer সাইটে আছে, আর মূল-সাইটের মেনু লিংকগুলো
+       অ্যাবসোলিউট URL (SITE_BASE) হয়ে যাবে। মূল সাইটে চললে সব relative।
+     ============================================================ */
+  var SITE_BASE = "https://journal.anweshon.com";
+  var REVIEWER_HOST = "reviewer.anweshon.com";
+  var IS_REVIEWER_SITE = (location.hostname || "").toLowerCase() === REVIEWER_HOST;
+
+  /* মূল-সাইটের পেজের লিংক: reviewer সাইটে চললে অ্যাবসোলিউট, নাহলে relative */
+  function siteLink(page) {
+    return IS_REVIEWER_SITE ? SITE_BASE + "/" + page : page;
+  }
+  /* অ্যাপ্লাই-পেজের নাম: মূল সাইটে reviewer.html,
+     reviewer সাব-ডোমেইনে (ভবিষ্যতে হলে) index.html */
+  function revApplyPage() {
+    return IS_REVIEWER_SITE ? "index.html" : "reviewer.html";
+  }
     // ===== ফেভিকন: menu.js সব পেজে লোড হয়, তাই এক জায়গায় দিলেই সব পেজে সেট হয়ে যাবে =====
   (function () {
     if (document.querySelector("link[rel='icon']")) return;
@@ -12,23 +43,25 @@
   })();
   function getMenuHTML() {
     return `
-      <a href="index.html">Home</a>
-      <a href="articles.html">Articles</a>
-      <a href="journals.html">Journals</a>
-      <a href="archive.html">Archive</a>
-      <a href="books.html">Books</a>
-      <a href="news.html">News</a>
-      <a href="about.html">About</a>
-      <a href="services.html">Services</a>
-      <a href="submit.html">Submit</a>
+      <a href="${siteLink('index.html')}">Home</a>
+      <a href="${siteLink('articles.html')}">Articles</a>
+      <a href="${siteLink('journals.html')}">Journals</a>
+      <a href="${siteLink('archive.html')}">Archive</a>
+      <a href="${siteLink('books.html')}">Books</a>
+      <a href="${siteLink('news.html')}">News</a>
+      <a href="${siteLink('about.html')}">About</a>
+      <a href="${siteLink('services.html')}">Services</a>
+      <a href="${siteLink('submit.html')}">Submit</a>
+      <a href="${revApplyPage()}">Apply as Reviewer</a>
+      <a href="reviewers.html">Reviewer Profiles</a>
       <div class="dropdown" id="donateDropdownContainer">
         <a href="javascript:void(0);" class="dropbtn" id="donateBtn">Donate <i class="fas fa-chevron-down"></i></a>
         <div class="dropdown-content" id="donateDropdown">
-          <a href="donate-one-time.html"><i class="fas fa-hand-holding-usd"></i> One-time Donation</a>
-          <a href="donate-monthly.html"><i class="fas fa-calendar-check"></i> Monthly Donation</a>
-          <a href="donate-research.html"><i class="fas fa-flask"></i> Research Grant Support</a>
-          <a href="donate-openaccess.html"><i class="fas fa-unlock-alt"></i> Open Access Fund</a>
-          <a href="sponsor-article.html"><i class="fas fa-star"></i> Sponsor an Article</a>
+          <a href="${siteLink('donate-one-time.html')}"><i class="fas fa-hand-holding-usd"></i> One-time Donation</a>
+          <a href="${siteLink('donate-monthly.html')}"><i class="fas fa-calendar-check"></i> Monthly Donation</a>
+          <a href="${siteLink('donate-research.html')}"><i class="fas fa-flask"></i> Research Grant Support</a>
+          <a href="${siteLink('donate-openaccess.html')}"><i class="fas fa-unlock-alt"></i> Open Access Fund</a>
+          <a href="${siteLink('sponsor-article.html')}"><i class="fas fa-star"></i> Sponsor an Article</a>
         </div>
       </div>
     `;
@@ -73,13 +106,14 @@
     });
   }
 
-  // Active menu highlight
+  // Active menu highlight (v4: অ্যাবসোলিউট URL থাকলেও pathname-এর শেষ অংশ মিলিয়ে কাজ করে)
   function setActiveMenuItem() {
     const currentPage = window.location.pathname.split('/').pop() || 'index.html';
     const links = document.querySelectorAll('#navLinks a');
     links.forEach(link => {
-      const href = link.getAttribute('href');
-      if (href === currentPage) {
+      const href = link.getAttribute('href') || '';
+      const linkPage = href.split('/').pop().split('?')[0];
+      if (linkPage === currentPage) {
         link.classList.add('active');
       } else {
         link.classList.remove('active');
@@ -121,6 +155,8 @@
       });
     }
     function loginHref() {
+      /* v4: reviewer সাব-ডোমেইনে login.html নেই — লগইন সবসময় মূল সাইটেই হয় */
+      if (IS_REVIEWER_SITE) return SITE_BASE + '/login.html';
       if (page === 'login.html') return 'login.html';
       return 'login.html?next=' + encodeURIComponent(page || 'index.html');
     }
@@ -139,7 +175,7 @@
 
     function paintLoggedIn(name) {
       link.innerHTML = '<i class="fas fa-user-circle"></i> ' + escVal(shortName(name));
-      link.href = 'profile.html';
+      link.href = siteLink('profile.html');
       link.title = 'Go to your profile';
     }
 
