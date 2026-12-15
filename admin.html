@@ -14,6 +14,17 @@
      panel's own components are styled below. */
   .admin-wrap { max-width: 1500px; margin: 2rem auto; padding: 0 1.2rem; }
 
+  /* ---- SECURITY GATE ----
+     The whole panel starts hidden — it is revealed ONLY after Firebase
+     verifies the visitor is an administrator. Without this, the dashboard
+     HTML was visible to every visitor for the few seconds before the login
+     check finished (and forever if the check failed). The gate note below
+     is shown instead meanwhile. */
+  #adminWrap { display: none; }
+  .gate-note { max-width: 720px; margin: 2.8rem auto; text-align: center;
+    color: #66707f; font-size: .95rem; }
+  .gate-note i { color: #1f3d7a; margin-right: .45rem; }
+
   /* ---- header ---- */
   .admin-header { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
   .admin-header h2 { margin: 0; font-family: 'Lora', serif; color: #1c2b4a; font-size: 1.5rem; }
@@ -285,6 +296,9 @@
     <h2>Admin Dashboard</h2>
     <div class="tagline">Review, approve and manage submissions and registered users</div>
   </div>
+
+  <p class="gate-note" id="gateNote"><i class="fas fa-shield-alt"></i>Checking sign-in&hellip;</p>
+  <noscript><p class="gate-note"><i class="fas fa-exclamation-triangle"></i>This dashboard needs JavaScript. Please enable JavaScript and reload the page.</p></noscript>
 
   <div class="admin-wrap" id="adminWrap">
   <div class="admin-header" id="adminHeader">
@@ -567,12 +581,20 @@
   /* ---------------- gate ----------------
      The page itself verifies the signed-in account is an administrator.
      A regular (author) account that opens this URL directly is blocked —
-     it never sees the panel and never gets the edit/delete controls. */
+     it never sees the panel and never gets the edit/delete controls.
+     The panel stays hidden (CSS) until an administrator is verified. */
+  function revealAdminUI() {
+    const note = document.getElementById("gateNote");
+    if (note) note.style.display = "none";
+    document.getElementById("adminWrap").style.display = "block";
+  }
+
   onAuthStateChanged(auth, (user) => {
     if (!user) { window.location.href = "admin-login.html"; return; }
     if (!isAdminEmail(user.email)) { renderAccessDenied(user.email); return; }
     myEmail = String(user.email || "").trim().toLowerCase();
     document.getElementById("whoEmail").textContent = user.email || "";
+    revealAdminUI();
     if (!loaded) loadAll();
   });
 
@@ -582,11 +604,11 @@
   });
 
   function renderAccessDenied(email) {
-    document.getElementById("adminHeader").style.display = "none";
-    document.getElementById("statsRow").style.display = "none";
-    document.getElementById("submissionsList").innerHTML = "";
-    document.getElementById("usersList").innerHTML = "";
-    document.getElementById("adminWrap").innerHTML =
+    const note = document.getElementById("gateNote");
+    if (note) note.style.display = "none";
+    const wrap = document.getElementById("adminWrap");
+    wrap.style.display = "block";
+    wrap.innerHTML =
       '<div class="denied">' +
         '<i class="fas fa-user-lock big"></i>' +
         '<h2>Access denied</h2>' +
