@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reviewer Dashboard — ARC Journals</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .rd-wrap { max-width: 1180px; margin: 2.2rem auto 4.5rem; padding: 0 1.25rem; }
+
+  /* ---- gate panels (login required / not a reviewer) ---- */
+  .rd-gate { background: #fff; border: 1px solid #e6e8ee; border-radius: 14px; padding: 2.6rem 2rem; text-align: center;
+    box-shadow: 0 6px 26px rgba(20,30,60,.08); max-width: 620px; margin: 2.5rem auto; }
+  .rd-gate i.big { font-size: 2.2rem; color: #1f3d7a; margin-bottom: .9rem; display: block; }
+  .rd-gate h2 { margin: 0 0 .55rem; font-family: 'Lora', serif; color: #1c2b4a; }
+  .rd-gate p { margin: 0 0 1.3rem; color: #66707f; font-size: .93rem; line-height: 1.75; }
+  .rd-gate .btns { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+  .rd-gate .btn { border: none; padding: .72rem 1.3rem; border-radius: 10px; cursor: pointer;
+    font: 600 .9rem 'Inter', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: .5rem; }
+  .rd-gate .btn-blue { background: #1f3d7a; color: #fff; } .rd-gate .btn-blue:hover { background: #16305f; }
+  .rd-gate .btn-ghost { background: #fff; color: #1f3d7a; border: 1px solid #c9d3e8; } .rd-gate .btn-ghost:hover { background: #f0f4fb; }
+
+  /* ---- header ---- */
+  .rd-header { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+  .rd-header h2 { margin: 0; font-family: 'Lora', serif; color: #1c2b4a; font-size: 1.5rem; }
+  .rd-header .who { font-size: .82rem; color: #66707f; margin-top: .3rem; }
+  .rd-header .who b { color: #1f3d7a; }
+  .btn { border: none; padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font: 600 .84rem 'Inter', sans-serif;
+    text-decoration: none; display: inline-flex; align-items: center; gap: .45rem; }
+  .btn-view { background: #fff; color: #1f3d7a; border: 1px solid #c9d3e8; } .btn-view:hover { background: #f0f4fb; }
+  .btn-logout { background: #555; color: #fff; } .btn-logout:hover { background: #444; }
+  .btn-send { background: #1f3d7a; color: #fff; } .btn-send:hover { background: #16305f; }
+
+  /* ---- profile card ---- */
+  .rd-profile { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; background: #fff;
+    border: 1px solid #e6e8ee; border-radius: 14px; padding: 1.3rem 1.5rem; box-shadow: 0 6px 26px rgba(20,30,60,.08);
+    margin-bottom: 1.4rem; }
+  .rd-av { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font: 600 1.5rem 'Lora', serif; color: #fff; background: linear-gradient(135deg,#1f3d7a,#3d5fa8); flex: 0 0 auto; }
+  .rd-profile h3 { margin: 0; font-family: 'Lora', serif; font-size: 1.25rem; color: #1c2b4a; line-height: 1.3; }
+  .rd-profile .mail { font-size: .82rem; color: #8a92a1; word-break: break-all; }
+  .rd-profile .meta { margin: .5rem 0 0; font-size: .85rem; color: #55607a; line-height: 1.7; }
+  .rd-profile .meta i { width: 17px; color: #9aa3b5; }
+  .ra-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .74rem; font-weight: 700;
+    letter-spacing: .3px; text-transform: uppercase; }
+  .ra-badge.active { background: #eefaf0; color: #1e7b34; border: 1px solid #bfe5c8; }
+  .rd-profile .side { margin-left: auto; display: flex; flex-direction: column; gap: .5rem; }
+
+  /* ---- stats ---- */
+  .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: .8rem; margin-bottom: 1.6rem; }
+  .stat-card { background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: .95rem 1rem; text-align: center;
+    box-shadow: 0 2px 10px rgba(20,30,60,.05); }
+  .stat-card b { display: block; font-size: 1.5rem; font-family: 'Lora', serif; color: #1c2b4a; line-height: 1.2; }
+  .stat-card span { font-size: .72rem; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: #8a92a1; }
+  .stat-card.pd b { color: #b7791f; } .stat-card.ap b { color: #1e7b34; } .stat-card.mo b { color: #1f3d7a; } .stat-card.rv b { color: #c2410c; }
+
+  /* ---- sections ---- */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 1.8rem 0 .9rem; }
+  .sec-head h3 { margin: 0; font-family: 'Lora', serif; font-size: 1.15rem; color: #1c2b4a; }
+  .count-note { font-size: .78rem; color: #8a92a1; margin: 0 0 .8rem; }
+  .empty-note { background: #fff; border: 1px dashed #d9dfeb; border-radius: 12px; padding: 1.6rem 1.3rem; text-align: center;
+    color: #8a92a1; font-size: .9rem; line-height: 1.7; }
+  .status-box { display: none; margin: 0 0 1rem; padding: .85rem 1rem; border-radius: 10px; font-size: .9rem;
+    line-height: 1.65; border: 1px solid transparent; }
+  .status-box.ok { display: block; background: #ecf9f0; border-color: #b9e4c7; color: #15803d; }
+  .status-box.err { display: block; background: #fdeeee; border-color: #f2c2c2; color: #b91c1c; }
+
+  /* ---- assignment / history cards ---- */
+  #asgList, #histList { display: flex; flex-direction: column; gap: .8rem; }
+  .user-card { background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: 1rem 1.1rem;
+    box-shadow: 0 2px 10px rgba(20,30,60,.05); }
+  .user-head { display: flex; gap: .75rem; align-items: center; }
+  .user-av-init { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; color: #fff; background: linear-gradient(135deg,#1f3d7a,#3d5fa8); flex: 0 0 auto; }
+  .user-name { margin: 0; font-family: 'Lora', serif; font-size: .98rem; color: #1c2b4a; line-height: 1.3; }
+  .user-mail { font-size: .76rem; color: #8a92a1; word-break: break-all; }
+  .user-meta { margin: .55rem 0 0; font-size: .8rem; color: #66707f; line-height: 1.65; }
+  .user-meta i { width: 16px; color: #9aa3b5; }
+  .user-foot { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; align-items: center; }
+  .cat-chip { font-size: .64rem; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: #1f3d7a;
+    background: #eef2fa; border: 1px solid #d9e1f2; padding: 2px 9px; border-radius: 20px; }
+  .asg-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .74rem; font-weight: 700;
+    letter-spacing: .3px; text-transform: uppercase; }
+  .asg-badge.assigned { background: #eef2fa; color: #1f3d7a; border: 1px solid #d9e1f2; }
+  .asg-badge.completed { background: #fdf6e7; color: #b7791f; border: 1px solid #ecd9ad; }
+  .asg-badge.applied { background: #eefaf0; color: #1e7b34; border: 1px solid #bfe5c8; }
+  .asg-note { background: #fff7f3; border: 1px solid #ffd9c7; border-radius: 9px; padding: .5rem .7rem;
+    font-size: .8rem; color: #9a3412; line-height: 1.55; margin: .55rem 0 0; }
+  .asg-note b { color: #c2410c; }
+  .rw-rec { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .72rem; font-weight: 700;
+    letter-spacing: .3px; text-transform: uppercase; }
+  .rw-rec.accept { background: #eefaf0; color: #1e7b34; border: 1px solid #bfe5c8; }
+  .rw-rec.minor-revision { background: #fdf6e7; color: #b7791f; border: 1px solid #ecd9ad; }
+  .rw-rec.major-revision { background: #fff1ec; color: #c2410c; border: 1px solid #ffd9c7; }
+  .rw-rec.reject { background: #fdeeee; color: #b91c1c; border: 1px solid #f2c2c2; }
+  .rw-stars { color: #b98a1e; font-size: .8rem; letter-spacing: 1px; }
+  details.rw-details { margin-top: .55rem; font-size: .82rem; color: #55607a; }
+  details.rw-details summary { cursor: pointer; font-weight: 600; color: #1f3d7a; }
+  details.rw-details .rw-comments { white-space: pre-wrap; word-break: break-word; border-left: 3px solid #d9e1f2;
+    padding: .45rem 0 .45rem .6rem; margin-top: .4rem; line-height: 1.65; }
+  @media (max-width: 860px) { .stats-row { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+
+  /* ---- review modal ---- */
+  .rd-mask { display: none; position: fixed; inset: 0; background: rgba(12,20,40,.55); z-index: 2000;
+    align-items: flex-start; justify-content: center; padding: 4vh 1rem; overflow-y: auto; }
+  .rd-mask.show { display: flex; }
+  .rd-modal { background: #fff; border-radius: 14px; max-width: 720px; width: 100%; box-shadow: 0 24px 60px rgba(10,20,40,.35);
+    overflow: hidden; }
+  .rd-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: 1rem 1.3rem; background: #1f3d7a; color: #fff; }
+  .rd-modal-head h3 { margin: 0; font: 600 1.05rem 'Lora', serif; }
+  .rd-modal-head .sub { font-size: .78rem; color: rgba(255,255,255,.75); margin-top: .2rem; }
+  .rd-close { background: rgba(255,255,255,.14); border: none; color: #fff; width: 34px; height: 34px; border-radius: 8px;
+    font-size: 1.25rem; cursor: pointer; } .rd-close:hover { background: rgba(255,255,255,.26); }
+  .rd-modal-body { padding: 1.2rem 1.3rem 1.4rem; }
+  .rd-sub-info { background: #f6f8fc; border: 1px solid #e6eaf3; border-radius: 9px; padding: .65rem .8rem;
+    font-size: .85rem; color: #4a5568; line-height: 1.6; margin: 0 0 1rem; }
+  .rd-sub-info b { color: #1c2b4a; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-weight: 600; font-size: .87rem; margin-bottom: .4rem; color: #25355a; }
+  .form-group label .req { color: #c0392b; }
+  .form-group select, .form-group textarea { width: 100%; padding: .68rem .85rem; border: 1px solid #d3d8e2;
+    border-radius: 9px; font: inherit; font-size: .92rem; background: #fbfcfe; color: #222;
+    transition: border-color .15s, box-shadow .15s; box-sizing: border-box; }
+  .form-group textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
+  .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #2a4a8d; background: #fff;
+    box-shadow: 0 0 0 3px rgba(42,74,141,.13); }
+  .file-hint { font-size: .76rem; color: #8a92a1; margin-top: .35rem; line-height: 1.5; }
+  #rdSubmit { margin-top: 1.2rem; width: 100%; background: #1f3d7a; color: #fff; border: none; padding: .85rem 2rem;
+    border-radius: 10px; font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: background .18s, transform .12s; }
+  #rdSubmit:hover:not(:disabled) { background: #16305f; }
+  #rdSubmit:disabled { opacity: .62; cursor: not-allowed; }
+  @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="site-wrapper">
+
+  <div class="top-bar">
+    <span><i class="fas fa-gavel"></i> 24/7 Legal Counsel</span>
+    <a href="tel:+8801712534626"><i class="fas fa-phone-alt"></i> +880 1712534626</a>
+    <a href="mailto:contact@arc.com"><i class="far fa-envelope"></i> contact@arc.com</a>
+    <a href="https://wa.me/8801712534626?text=Reviewer" target="_blank" class="whatsapp-link"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+    <a href="admin-login.html" class="login-link"><i class="fas fa-user-shield"></i> Log In</a>
+  </div>
+
+  <nav class="main-nav">
+    <div class="logo-area"><h1>ARC Journals</h1><p>Advocacy | Research | Results</p></div>
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <div class="hero-search">
+    <h2>Reviewer Dashboard</h2>
+    <div class="tagline">Your assigned articles, submitted reviews and reviewer statistics — in one place</div>
+  </div>
+
+  <div class="rd-wrap">
+
+    <!-- gate: shown until the signed-in user is verified as an active reviewer -->
+    <div class="rd-gate" id="rdGate">
+      <i class="fas fa-circle-notch fa-spin big"></i>
+      <h2>Checking your reviewer access...</h2>
+      <p>Please wait a moment.</p>
+    </div>
+
+    <!-- main dashboard (hidden until verified) -->
+    <div id="rdMain" style="display:none;">
+
+      <div class="rd-header">
+        <div>
+          <h2><i class="fas fa-clipboard-check"></i> Reviewer Dashboard</h2>
+          <div class="who">Signed in as <b id="whoEmail"></b></div>
+        </div>
+        <div style="display:flex; gap:.55rem; flex-wrap:wrap;">
+          <a class="btn btn-view" href="reviewer-profile.html" id="publicProfileLink" target="_blank" rel="noopener"><i class="fas fa-globe"></i> My Public Profile</a>
+          <a class="btn btn-view" href="reviewer.html"><i class="fas fa-user-plus"></i> Apply Page</a>
+          <a class="btn btn-view" href="index.html"><i class="fas fa-globe"></i> View Site</a>
+          <button class="btn btn-logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Log Out</button>
+        </div>
+      </div>
+
+      <div class="status-box" id="rdStatus" role="status" aria-live="polite"></div>
+
+      <!-- profile card -->
+      <div class="rd-profile" id="rdProfile">
+        <div class="rd-av" id="rdAv">?</div>
+        <div>
+          <h3 id="rdName">Reviewer</h3>
+          <div class="mail" id="rdMail"></div>
+          <p class="meta" id="rdMeta"></p>
+        </div>
+        <div class="side">
+          <span class="ra-badge active"><i class="fas fa-check-circle"></i> Active Reviewer</span>
+        </div>
+      </div>
+
+      <!-- stats -->
+      <div class="stats-row" id="statsRow">
+        <div class="stat-card"><b id="stTotal">–</b><span>Total Reviews</span></div>
+        <div class="stat-card mo"><b id="stPending">–</b><span>Awaiting Review</span></div>
+        <div class="stat-card"><b id="stMonth">–</b><span>This Month</span></div>
+        <div class="stat-card ap"><b id="stApplied">–</b><span>Correction Applied</span></div>
+        <div class="stat-card pd"><b id="stAwait">–</b><span>Review Awaiting Editor</span></div>
+        <div class="stat-card rv"><b id="stAvg">–</b><span>Average Rating Given</span></div>
+      </div>
+
+      <!-- assignments -->
+      <div class="sec-head">
+        <h3><i class="fas fa-file-signature"></i> Articles Assigned to You</h3>
+      </div>
+      <p class="count-note">Read the article file, then press <b>Write review</b>. The editorial board is notified by email the moment you submit.</p>
+      <div id="asgList">Loading...</div>
+
+      <!-- history -->
+      <div class="sec-head">
+        <h3><i class="fas fa-history"></i> My Review History</h3>
+      </div>
+      <div id="histList">Loading...</div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col"><h4>ARC Journals</h4><p>University of Rajshahi.</p><p><i class="fas fa-phone"></i> +880 1712534626</p></div>
+      <div class="footer-col"><h4>Resources</h4><p><a href="reviewer.html">Apply as Reviewer</a></p><p><a href="reviewers.html">Reviewer Profiles</a></p></div>
+      <div class="footer-col"><h4>Publishing</h4><p><a href="#">Open Access Policy</a></p></div>
+    </div>
+    <div class="copyright">© 2026 ARC Journals</div>
+  </footer>
+</div>
+
+<!-- ===== review modal ===== -->
+<div class="rd-mask" id="revModal">
+  <div class="rd-modal" role="dialog" aria-modal="true" aria-labelledby="rmTitle">
+    <div class="rd-modal-head">
+      <div>
+        <h3 id="rmTitle"><i class="fas fa-pen-fancy"></i> Write Review</h3>
+        <div class="sub" id="rmSub"></div>
+      </div>
+      <button class="rd-close" id="rmClose" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="rd-modal-body">
+      <div class="rd-sub-info" id="rmInfo"></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="rmRec">Recommendation <span class="req">*</span></label>
+          <select id="rmRec">
+            <option value="">Choose...</option>
+            <option value="accept">Accept — publish as is</option>
+            <option value="minor-revision">Minor revision needed</option>
+            <option value="major-revision">Major revision needed</option>
+            <option value="reject">Reject — not suitable</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rmRating">Overall rating <span class="req">*</span></label>
+          <select id="rmRating">
+            <option value="">Choose...</option>
+            <option value="5">★★★★★ — Excellent</option>
+            <option value="4">★★★★ — Good</option>
+            <option value="3">★★★ — Fair, needs work</option>
+            <option value="2">★★ — Poor</option>
+            <option value="1">★ — Very poor</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label for="rmComments">Your review &amp; correction points <span class="req">*</span></label>
+          <textarea id="rmComments" placeholder="Write your assessment: originality, methodology, accuracy, argument, language...&#10;&#10;List every correction point on its own line, e.g.&#10;1. Paragraph 2 — add the source of the 2023 statistics.&#10;2. Page 4 — the table header is misspelled."></textarea>
+          <div class="file-hint">Be specific and constructive — the editorial board applies your points and informs the author. Minimum 20 characters.</div>
+        </div>
+      </div>
+      <button type="button" id="rdSubmit"><i class="fas fa-paper-plane"></i> Submit review</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== site scripts (same set and order as the other pages) ===== -->
+<script src="journals-data.js"></script>
+<script src="email-config.js"></script>
+<script src="menu.js"></script>
+<script src="script.js"></script>
+<script src="footer.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+  import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, addDoc, query, where }
+    from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD89i0iqHXWY6mG1P1ErFkf8Otbunsx6LU",
+    authDomain: "my-journal-a0eaa.firebaseapp.com",
+    projectId: "my-journal-a0eaa",
+    storageBucket: "my-journal-a0eaa.firebasestorage.app",
+    messagingSenderId: "577249786861",
+    appId: "1:577249786861:web:489745d30cd82b6ca6c5e4"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  /* ---------------- EmailJS (Task 47) ----------------
+     Submitting a review alerts the editorial board through the ADMIN
+     template (Template-1) from email-config.js — best-effort, the review
+     itself is always saved first. */
+  const EMAILJS_PUBLIC_KEY = (window.ARC_EMAIL && window.ARC_EMAIL.publicKey) || "ttN27BmvjDkBRaCDP";
+  const EMAILJS_SERVICE_ID = (window.ARC_EMAIL && window.ARC_EMAIL.serviceId) || "service_2d8znb7";
+  const ADMIN_ALERT_EMAILS = ["ssbcpoint@gmail.com", "zulfiquarcyberlaw@gmail.com"];
+
+  function legacyReviewerTplId() {
+    try { return (localStorage.getItem("arcReviewerTemplateId") || "").trim(); } catch (e) { return ""; }
+  }
+  function resolveTpl(which) {
+    let ls = "";
+    try { ls = (localStorage.getItem(which === "admin" ? "arcTplAdminId" : "arcTplUserId") || "").trim(); } catch (e) {}
+    const cfg = String((window.ARC_EMAIL && (which === "admin" ? window.ARC_EMAIL.adminTemplateId
+                                                             : window.ARC_EMAIL.userTemplateId)) || "").trim();
+    return (ls || cfg || legacyReviewerTplId()).trim();
+  }
+  function adminTplId() { return resolveTpl("admin"); }
+
+  let emailjsReady = false;
+  try {
+    if (typeof emailjs !== "undefined") { emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); emailjsReady = true; }
+  } catch (e) { console.warn("[ARC reviewer-dash] EmailJS init failed:", e); }
+
+  async function sendAdminAlert(rw) {
+    const tpl = adminTplId();
+    if (!tpl) return { skipped: true, why: "no template configured" };
+    if (!emailjsReady) return { skipped: true, why: "email service unavailable" };
+    let sent = 0, lastErr = "";
+    for (const adminEmail of ADMIN_ALERT_EMAILS) {
+      try { await emailjs.send(EMAILJS_SERVICE_ID, tpl, reviewAlertParams(adminEmail, rw)); sent++; }
+      catch (err) { lastErr = (err && (err.text || err.message)) ? String(err.text || err.message) : String(err); }
+    }
+    if (sent > 0) return { ok: true };
+    return { ok: false, why: lastErr || "all sends failed" };
+  }
+
+  /* ---------------- state ---------------- */
+  let myEmail = "";
+  let myReviewerId = "";
+  let myAcctEmail = "";
+  let myName = "Reviewer";
+  let assigns = [];
+  let reviews = [];
+  let subs = [];
+  let loaded = false;
+  let currentAsg = null;
+
+  /* ---------------- RD-CORE-BEGIN (pure helpers — mirrored in the test harness) ---------------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function tsNum(v) {
+    if (v == null) return 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "string") { const n = Date.parse(v); return isNaN(n) ? 0 : n; }
+    if (typeof v.toMillis === "function") return v.toMillis();
+    return 0;
+  }
+  function fmtDate(v) {
+    const t = tsNum(v);
+    return t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  }
+  function fmtDateTime(v) {
+    const t = tsNum(v);
+    if (!t) return "";
+    return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) +
+      ", " + new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  }
+  function initials(name) {
+    return String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
+  }
+  function ratingStars(n) {
+    const v = Math.max(0, Math.min(5, Number(n) || 0));
+    return "\u2605".repeat(v) + "\u2606".repeat(5 - v);
+  }
+  function asgIsOpen(a) { return String((a && a.status) || "assigned") === "assigned"; }
+  function validateReview(rec, rating, comments) {
+    if (!rec) return "Choose your recommendation.";
+    if (!["accept", "minor-revision", "major-revision", "reject"].includes(rec)) return "The recommendation is not valid.";
+    const r = Number(rating);
+    if (!r || r < 1 || r > 5) return "Choose an overall rating (1–5).";
+    const c = String(comments || "").trim();
+    if (c.length < 20) return "Please write at least 20 characters of review comments.";
+    return null;
+  }
+  function reviewAlertParams(adminEmail, rw) {
+    const dashLink = new URL("reviewer-admin.html", location.href).href;
+    return {
+      to_email: adminEmail, email: adminEmail, recipient: adminEmail,
+      from_name: "ARC Journals Website",
+      subject: "New review submitted: " + (rw.submissionTitle || ""),
+      applicant_name: rw.reviewerName || "", applicant_email: rw.reviewerEmail || "",
+      applicant_institution: "", applicant_country: "",
+      application_id: rw.assignmentId || "",
+      admin_link: dashLink,
+      message: "A reviewer has submitted a review on ARC Journals.\n\n" +
+        "Article: " + (rw.submissionTitle || "-") + "\n" +
+        "Reviewer: " + (rw.reviewerName || "-") + " (" + (rw.reviewerEmail || "-") + ")\n" +
+        "Recommendation: " + (rw.recommendation || "-") + "\n" +
+        "Rating: " + (rw.rating || "-") + "/5\n\n" +
+        "Comments:\n" + (rw.comments || "-") + "\n\n" +
+        "Open the Reviewer Admin dashboard to apply the corrections:\n" + dashLink
+    };
+  }
+  /* ---------------- RD-CORE-END ---------------- */
+
+  function setStatus(type, html) {
+    const box = document.getElementById("rdStatus");
+    if (!box) return;
+    box.className = "status-box " + (type || "");
+    box.innerHTML = html || "";
+    if (!html) box.className = "status-box";
+  }
+
+  /* ---------------- gate ---------------- */
+  function gateShow(icon, title, body, buttonsHTML) {
+    const gate = document.getElementById("rdGate");
+    gate.innerHTML =
+      '<i class="fas ' + icon + ' big"></i>' +
+      "<h2>" + title + "</h2>" +
+      "<p>" + body + "</p>" +
+      (buttonsHTML ? '<div class="btns">' + buttonsHTML + "</div>" : "");
+    gate.style.display = "block";
+    document.getElementById("rdMain").style.display = "none";
+  }
+  const BTN_LOGIN = '<a class="btn btn-blue" href="login.html?next=reviewer-dashboard.html"><i class="fas fa-sign-in-alt"></i> Log in / Sign up</a>';
+  const BTN_APPLY = '<a class="btn btn-ghost" href="reviewer.html"><i class="fas fa-user-plus"></i> Apply as Reviewer</a>';
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      gateShow("fa-lock", "Please log in first",
+        "The Reviewer Dashboard belongs to approved reviewers. Log in (or create an account) with the <b>same email address</b> you used on your reviewer application — access opens automatically.",
+        BTN_LOGIN + BTN_APPLY);
+      return;
+    }
+    myEmail = String(user.email || "").trim().toLowerCase();
+    document.getElementById("whoEmail").textContent = user.email || "";
+    let acct = null;
+    try {
+      const snap = await getDocs(query(collection(db, "reviewerAccounts"), where("email", "==", myEmail)));
+      snap.forEach((d) => { const v = d.data(); v.id = d.id; if (!acct) acct = v; });
+    } catch (e) {
+      console.warn("[ARC reviewer-dash] reviewerAccounts read failed:", e);
+      gateShow("fa-triangle-exclamation", "Could not verify reviewer access",
+        "The database refused the access check (Firestore Security Rules). The administrator must publish the updated rules from firestore-rules.txt. Details: " +
+        esc(e.message || e), BTN_APPLY);
+      return;
+    }
+    if (!acct || String(acct.status || "active").toLowerCase() !== "active") {
+      gateShow("fa-user-lock", "No active reviewer account on this email",
+        "The account <b>" + esc(myEmail) + "</b> is not linked to an active reviewer. If you have applied, wait for the editorial board's decision — you will receive an email. " +
+        "If you were approved a long time ago, ask the board to enable dashboard access for this email.",
+        BTN_APPLY);
+      return;
+    }
+    myReviewerId = acct.reviewerId || "";
+    myAcctEmail = acct.email || myEmail;
+    if (!loaded) { loaded = true; await loadDashboard(); }
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    try { await signOut(auth); } catch (e) { console.warn(e); }
+    window.location.href = "login.html";
+  });
+
+  /* ---------------- loading ---------------- */
+  async function loadDashboard() {
+    /* reviewer profile (public read) */
+    let rev = null;
+    if (myReviewerId) {
+      try {
+        const snap = await getDoc(doc(db, "reviewers", myReviewerId));
+        if (snap.exists()) rev = snap.data();
+      } catch (e) { console.warn("[ARC reviewer-dash] reviewers read failed:", e); }
+    }
+    /* my assignments (rules: own documents only) */
+    try {
+      const snap = await getDocs(query(collection(db, "reviewAssignments"), where("reviewerEmail", "==", myEmail)));
+      assigns = [];
+      snap.forEach((d) => { const v = d.data(); v.id = d.id; assigns.push(v); });
+      assigns.sort((a, b) => tsNum(b.assignedAt) - tsNum(a.assignedAt));
+    } catch (e) {
+      console.warn("[ARC reviewer-dash] assignments read failed:", e);
+      assigns = [];
+    }
+    /* my submitted reviews */
+    try {
+      const snap = await getDocs(query(collection(db, "reviewerReviews"), where("reviewerEmail", "==", myEmail)));
+      reviews = [];
+      snap.forEach((d) => { const v = d.data(); v.id = d.id; reviews.push(v); });
+      reviews.sort((a, b) => tsNum(b.submittedAt) - tsNum(a.submittedAt));
+    } catch (e) {
+      console.warn("[ARC reviewer-dash] reviews read failed:", e);
+      reviews = [];
+    }
+    /* submissions are public on this site — used for the article file links */
+    try {
+      const snap = await getDocs(collection(db, "submissions"));
+      subs = [];
+      snap.forEach((d) => { const v = d.data(); v.id = d.id; subs.push(v); });
+    } catch (e) {
+      console.warn("[ARC reviewer-dash] submissions read failed:", e);
+      subs = [];
+    }
+    document.getElementById("rdGate").style.display = "none";
+    document.getElementById("rdMain").style.display = "block";
+    renderProfile(rev);
+    renderStats();
+    renderAssigns();
+    renderHistory();
+  }
+
+  function subById(id) { return subs.find((s) => s.id === id) || null; }
+
+  function renderProfile(rev) {
+    const name = (rev && rev.fullName) || "Reviewer";
+    myName = name;
+    document.getElementById("rdAv").textContent = initials(name);
+    document.getElementById("rdName").innerHTML = esc(name) + ' <span class="ra-badge active">Active</span>';
+    document.getElementById("rdMail").textContent = myAcctEmail;
+    const bits = [];
+    if (rev && rev.institution) bits.push('<i class="fas fa-university"></i> ' + esc(rev.institution));
+    if (rev && rev.country) bits.push('<i class="fas fa-globe-americas"></i> ' + esc(rev.country));
+    if (rev && rev.promotedAt) bits.push('<i class="fas fa-calendar-alt"></i> Reviewer since ' + esc(fmtDate(rev.promotedAt)));
+    document.getElementById("rdMeta").innerHTML = bits.join("<br>");
+    if (myReviewerId) {
+      document.getElementById("publicProfileLink").href = "reviewer-profile.html?id=" + encodeURIComponent(myReviewerId);
+    }
+  }
+
+  function renderStats() {
+    const monthAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const open = assigns.filter(asgIsOpen).length;
+    const thisMonth = reviews.filter((r) => tsNum(r.submittedAt) >= monthAgo).length;
+    const applied = reviews.filter((r) => r.applied).length;
+    const awaitEditor = reviews.filter((r) => !r.applied).length;
+    const rated = reviews.filter((r) => Number(r.rating) > 0);
+    const avg = rated.length
+      ? (rated.reduce((sum, r) => sum + Number(r.rating), 0) / rated.length).toFixed(1)
+      : "–";
+    document.getElementById("stTotal").textContent = reviews.length;
+    document.getElementById("stPending").textContent = open;
+    document.getElementById("stMonth").textContent = thisMonth;
+    document.getElementById("stApplied").textContent = applied;
+    document.getElementById("stAwait").textContent = awaitEditor;
+    document.getElementById("stAvg").textContent = avg === "–" ? "–" : avg + " / 5";
+  }
+
+  function asgCardHTML(a) {
+    const sub = subById(a.submissionId);
+    const fileUrl = (sub && sub.fileUrl) || "";
+    const meta = [];
+    if (sub && sub.fullName) meta.push('<i class="fas fa-pen-nib"></i> Author: ' + esc(sub.fullName));
+    if (sub && sub.category) meta.push('<span class="cat-chip">' + esc(sub.category) + "</span>");
+    if (a.assignedAt) meta.push('<i class="fas fa-calendar-alt"></i> Assigned ' + esc(fmtDateTime(a.assignedAt)));
+    const badge = '<span class="asg-badge assigned">To review</span>';
+    const noteHTML = a.note ? '<div class="asg-note"><b>Note from the editor:</b> ' + esc(a.note) + "</div>" : "";
+    return '<div class="user-card" data-id="' + esc(a.id) + '">' +
+        '<div class="user-head">' +
+          '<div class="user-av-init"><i class="fas fa-file-alt"></i></div>' +
+          '<div><h4 class="user-name">' + esc(a.submissionTitle || "(untitled submission)") + " " + badge + "</h4>" +
+          '<div class="user-mail">Assigned by the editorial board</div></div>' +
+        "</div>" +
+        '<p class="user-meta">' + meta.join(" &nbsp; ") + "</p>" +
+        noteHTML +
+        '<div class="user-foot btn-row">' +
+          '<button class="btn btn-send rd-review" data-id="' + esc(a.id) + '"><i class="fas fa-pen-fancy"></i> Write review</button>' +
+          (fileUrl ? '<a class="btn btn-view" href="' + esc(fileUrl) + '" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Open article file</a>' : "") +
+        "</div>" +
+      "</div>";
+  }
+  function renderAssigns() {
+    const box = document.getElementById("asgList");
+    if (!box) return;
+    const open = assigns.filter(asgIsOpen);
+    if (!open.length) {
+      box.innerHTML = '<div class="empty-note"><i class="fas fa-inbox"></i> No articles are waiting for your review right now.<br>' +
+        "When the editorial board assigns one, it appears here and you get an email.</div>";
+      return;
+    }
+    box.innerHTML = open.map(asgCardHTML).join("");
+    document.querySelectorAll(".rd-review").forEach((btn) => {
+      btn.addEventListener("click", () => openReviewModal(btn.dataset.id));
+    });
+  }
+
+  function histCardHTML(rw) {
+    const sub = subById(rw.submissionId);
+    const fileUrl = (sub && sub.fileUrl) || "";
+    const stBadge = rw.applied
+      ? '<span class="asg-badge applied">Correction applied</span>'
+      : '<span class="asg-badge completed">Awaiting editor</span>';
+    const meta = [];
+    if (rw.recommendation) meta.push('<span class="rw-rec ' + esc(String(rw.recommendation)) + '">' + esc(String(rw.recommendation).replace("-", " ")) + "</span>");
+    if (Number(rw.rating) > 0) meta.push('<span class="rw-stars">' + esc(ratingStars(rw.rating)) + "</span>");
+    if (rw.submittedAt) meta.push('<i class="fas fa-calendar-alt"></i> Submitted ' + esc(fmtDateTime(rw.submittedAt)));
+    return '<div class="user-card">' +
+        '<div class="user-head">' +
+          '<div class="user-av-init"><i class="fas fa-check"></i></div>' +
+          '<div><h4 class="user-name">' + esc(rw.submissionTitle || "(untitled submission)") + " " + stBadge + "</h4>" +
+          '<div class="user-mail">Review #' + esc((rw.id || "").slice(0, 8)) + "</div></div>" +
+        "</div>" +
+        '<p class="user-meta">' + meta.join(" &nbsp; ") + "</p>" +
+        '<details class="rw-details"><summary>Read the comments you sent</summary>' +
+          '<div class="rw-comments">' + esc(rw.comments || "") + "</div>" +
+        "</details>" +
+        '<div class="user-foot btn-row">' +
+          (fileUrl ? '<a class="btn btn-view" href="' + esc(fileUrl) + '" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Open article file</a>' : "") +
+        "</div>" +
+      "</div>";
+  }
+  function renderHistory() {
+    const box = document.getElementById("histList");
+    if (!box) return;
+    if (!reviews.length) {
+      box.innerHTML = '<div class="empty-note"><i class="fas fa-clipboard"></i> You have not submitted any review yet.<br>' +
+        "Your completed reviews will be listed here with dates, recommendations and the editor's decision.</div>";
+      return;
+    }
+    box.innerHTML = reviews.map(histCardHTML).join("");
+  }
+
+  /* ---------------- review modal ---------------- */
+  function openReviewModal(asgId) {
+    const a = assigns.find((x) => x.id === asgId);
+    if (!a) return;
+    if (!asgIsOpen(a)) { setStatus("err", "This article was already reviewed."); return; }
+    currentAsg = a;
+    const sub = subById(a.submissionId);
+    document.getElementById("rmSub").textContent = a.submissionTitle || "";
+    document.getElementById("rmInfo").innerHTML =
+      "<b>Article:</b> " + esc(a.submissionTitle || "(untitled)") + "<br>" +
+      ((sub && sub.fullName) ? "<b>Author:</b> " + esc(sub.fullName) + "<br>" : "") +
+      ((sub && sub.category) ? "<b>Category:</b> " + esc(sub.category) + "<br>" : "") +
+      ((sub && sub.fileUrl) ? '<b>File:</b> <a href="' + esc(sub.fileUrl) + '" target="_blank" rel="noopener">open the article file in a new tab</a><br>' : "") +
+      (a.note ? "<b>Note from the editor:</b> " + esc(a.note) : "");
+    document.getElementById("rmRec").value = "";
+    document.getElementById("rmRating").value = "";
+    document.getElementById("rmComments").value = "";
+    document.getElementById("revModal").classList.add("show");
+  }
+  function closeReviewModal() {
+    document.getElementById("revModal").classList.remove("show");
+    currentAsg = null;
+  }
+  document.getElementById("rmClose").addEventListener("click", closeReviewModal);
+  document.getElementById("revModal").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeReviewModal();
+  });
+
+  document.getElementById("rdSubmit").addEventListener("click", async () => {
+    if (!currentAsg) return;
+    const rec = document.getElementById("rmRec").value;
+    const rating = Number(document.getElementById("rmRating").value);
+    const comments = String(document.getElementById("rmComments").value || "").trim();
+    const vErr = validateReview(rec, rating, comments);
+    if (vErr) { setStatus("err", '<i class="fas fa-exclamation-circle"></i> ' + esc(vErr)); return; }
+
+    const btn = document.getElementById("rdSubmit");
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Submitting...';
+    setStatus("", "");
+    try {
+      /* 1) save the review (the record the admin and the history read) */
+      const docRef = await addDoc(collection(db, "reviewerReviews"), {
+        assignmentId: currentAsg.id,
+        submissionId: currentAsg.submissionId || "",
+        submissionTitle: currentAsg.submissionTitle || "",
+        reviewerId: myReviewerId || "",
+        reviewerName: myName,
+        reviewerEmail: myEmail,
+        recommendation: rec,
+        rating: rating,
+        comments: comments,
+        status: "submitted",
+        submittedAt: Date.now()
+      });
+      /* 2) mark the assignment completed — only these three keys change,
+            exactly as the Firestore rules allow */
+      await updateDoc(doc(db, "reviewAssignments", currentAsg.id), {
+        status: "completed", completedAt: Date.now(), reviewId: docRef.id
+      });
+      /* 3) best-effort alert to the editorial board */
+      const rw = {
+        assignmentId: currentAsg.id, submissionTitle: currentAsg.submissionTitle || "",
+        reviewerName: myName,
+        reviewerEmail: myEmail, recommendation: rec, rating: rating, comments: comments
+      };
+      const mail = await sendAdminAlert(rw);
+      closeReviewModal();
+      let note = '<i class="fas fa-check-circle"></i> <b>Review submitted — thank you!</b> The editorial board has been notified and will apply your corrections.';
+      if (mail.ok) note += "<br><small>Notification email sent to the editorial board.</small>";
+      else if (mail.skipped) note += '<br><small>Note: the email alert was skipped (' + esc(mail.why) + ') — your review itself is safely saved.</small>';
+      else note += '<br><small>Note: the email alert could not be sent (' + esc(mail.why) + ') — your review itself is safely saved.</small>';
+      note += '<br><small>Please check your spam folder if you expected an email and do not see one.</small>';
+      setStatus("ok", note);
+      await loadDashboard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      console.error("[ARC reviewer-dash] review submit:", err);
+      let msg = err && err.message ? err.message : String(err);
+      if (/permission|PERMISSION|unauthorized/i.test(msg)) {
+        msg = "The database refused to save the review (Firestore Security Rules). The administrator must publish the updated rules from firestore-rules.txt. Details: " + msg;
+      }
+      setStatus("err", '<i class="fas fa-times-circle"></i> <b>The review could not be submitted:</b><br>' + esc(msg));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit review';
+    }
+  });
+</script>
+</body>
+</html>

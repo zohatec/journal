@@ -257,19 +257,6 @@
   .revlog-item .note { width: 100%; font-size: .8rem; color: #66707f; border-left: 3px solid #f0f2f7;
     padding-left: .6rem; margin-top: .15rem; }
 
-  /* ---- reviewer applications + current reviewers (Task 45) ---- */
-  .ra-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .74rem; font-weight: 700;
-    letter-spacing: .3px; text-transform: uppercase; }
-  .ra-badge.pending { background: #fdf6e7; color: #b7791f; border: 1px solid #ecd9ad; }
-  .ra-badge.approved, .ra-badge.active { background: #eefaf0; color: #1e7b34; border: 1px solid #bfe5c8; }
-  .ra-badge.rejected { background: #fdeeee; color: #b91c1c; border: 1px solid #f2c2c2; }
-  .ra-badge.revoked { background: #f1f3f8; color: #66707f; border: 1px solid #d9dfeb; }
-  .ra-applied { font-size: .74rem; color: #8a92a1; margin: .45rem 0 0; }
-  .ra-applied i { color: #9aa3b5; margin-right: .25rem; }
-  .btn-reject { background: #fff; color: #b91c1c; border: 1px solid #f2c2c2; } .btn-reject:hover { background: #fdeeee; }
-  .btn-revoke { background: #fff; color: #66707f; border: 1px solid #d3d8e2; } .btn-revoke:hover { background: #f1f3f8; }
-  .btn-restore { background: #1f3d7a; color: #fff; } .btn-restore:hover { background: #16305f; }
-
   @media (max-width: 860px) { .stats-row { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 520px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
 </style>
@@ -306,6 +293,7 @@
       <div class="who">Signed in as <b id="whoEmail"></b></div>
     </div>
     <div style="display:flex; gap:.55rem; flex-wrap:wrap;">
+      <a class="btn btn-view" href="reviewer-admin.html"><i class="fas fa-users-cog"></i> Reviewer Admin</a>
       <a class="btn btn-view" href="profile.html"><i class="fas fa-user-circle"></i> My Profile</a>
       <a class="btn btn-view" href="submit.html"><i class="fas fa-paper-plane"></i> Submit Article</a>
       <a class="btn btn-view" href="index.html"><i class="fas fa-globe"></i> View Site</a>
@@ -360,25 +348,17 @@
   <p class="count-note" id="revLogCount"></p>
   <div class="revlog-list" id="revLogList">Loading...</div>
 
-  <!-- ===== reviewer applications + current reviewers (Task 45) ===== -->
+  <!-- ===== reviewer management moved to its own dashboard (Task 47) ===== -->
   <div class="sec-head">
-    <h3><i class="fas fa-user-plus"></i> Reviewer Applications</h3>
+    <h3><i class="fas fa-users-cog"></i> Reviewer Management</h3>
   </div>
-  <div class="rf-tplrow" id="raTplRow">
-    <div class="rf-tpl-head"><i class="fas fa-envelope-open-text"></i> Reviewer notification email — template</div>
-    <input type="text" id="raTplId" placeholder="Paste the EmailJS Template ID for reviewer emails, e.g. template_a1b2c3d" spellcheck="false" autocomplete="off">
-    <button class="rf-tpl-save" id="raTplSave" type="button"><i class="fas fa-save"></i> Save template ID</button>
-    <div class="rf-tpl-hint" id="raTplHint"></div>
+  <div class="empty-note">
+    <i class="fas fa-arrow-right"></i> Reviewer <b>applications</b>, <b>reviewer profiles</b>, <b>review assignments</b>
+    and all <b>reviewer emails</b> now live in the dedicated Reviewer Admin dashboard.
+    <br><a style="display:inline-flex; align-items:center; gap:.45rem; margin-top:.8rem; background:#1f3d7a; color:#fff;
+      border:none; padding:.6rem 1.2rem; border-radius:9px; font:600 .86rem 'Inter',sans-serif; text-decoration:none;"
+      href="reviewer-admin.html"><i class="fas fa-users-cog"></i> Open Reviewer Admin</a>
   </div>
-  <p class="count-note" id="raNote"></p>
-  <p class="count-note" id="raCount"></p>
-  <div class="users-grid" id="raList">Loading...</div>
-
-  <div class="sec-head">
-    <h3><i class="fas fa-users-cog"></i> Current Reviewers</h3>
-  </div>
-  <p class="count-note" id="rvCount"></p>
-  <div class="users-grid" id="rvList">Loading...</div>
 
   <!-- registered users -->
   <div class="sec-head">
@@ -538,8 +518,6 @@
   /* ---------------- state ---------------- */
   let subs = [];      /* all submissions */
   let users = [];     /* all users docs */
-  let apps = [];      /* reviewer applications (Task 45) */
-  let revs = [];      /* approved reviewers = public profiles (Task 45) */
   let loaded = false;
   let myEmail = "";   /* signed-in admin's email — stamped on every review action */
 
@@ -608,8 +586,6 @@
     document.getElementById("statsRow").style.display = "none";
     document.getElementById("submissionsList").innerHTML = "";
     document.getElementById("usersList").innerHTML = "";
-    document.getElementById("raList").innerHTML = "";
-    document.getElementById("rvList").innerHTML = "";
     document.getElementById("adminWrap").innerHTML =
       '<div class="denied">' +
         '<i class="fas fa-user-lock big"></i>' +
@@ -655,32 +631,10 @@
       console.warn("[ARC admin] users read failed:", e);
       users = [];
     }
-    /* reviewer applications (Task 45) — admin-only read per the rules */
-    try {
-      const snap = await getDocs(collection(db, "reviewerApplications"));
-      apps = [];
-      snap.forEach((s) => { const d = s.data(); d.id = s.id; apps.push(d); });
-      apps.sort((a, b) => tsNum(b.appliedAt) - tsNum(a.appliedAt));
-    } catch (e) {
-      console.warn("[ARC admin] reviewer applications read failed:", e);
-      apps = [];
-    }
-    /* approved reviewers — the public profiles shown on reviewers.html */
-    try {
-      const snap = await getDocs(collection(db, "reviewers"));
-      revs = [];
-      snap.forEach((s) => { const d = s.data(); d.id = s.id; revs.push(d); });
-      revs.sort((a, b) => tsNum(b.promotedAt) - tsNum(a.promotedAt));
-    } catch (e) {
-      console.warn("[ARC admin] reviewers read failed:", e);
-      revs = [];
-    }
     renderStats();
     renderSubs();
     renderUsers();
     renderReviewLog();
-    renderReviewerApps();
-    renderReviewers();
   }
 
   /* ---------------- overview stats ---------------- */
@@ -1920,326 +1874,6 @@
       "</div>").join("");
   }
   document.getElementById("revWho").addEventListener("change", renderReviewLog);
-
-  /* ================================================================
-     REVIEWER APPLICATIONS + CURRENT REVIEWERS — Task 45
-     reviewer.html saves applications in "reviewerApplications";
-     approving one creates a document in "reviewers", which feeds the
-     public Reviewer Profiles page (reviewers.html) and each reviewer's
-     public profile (reviewer-profile.html?id=...). Approve / Reject
-     emails the applicant through the shared "Reviewer notification"
-     EmailJS template (best-effort — a missing template never blocks
-     the decision).
-     ================================================================ */
-  /* ---- RA-BEGIN (pure helpers — mirrored in the test harness) ---- */
-  const EMAILJS_REVIEWER_TEMPLATE_DEFAULT = ""; /* hard-code e.g. "template_a1b2c3d" to skip the UI box */
-  let EMAILJS_REVIEWER_TEMPLATE_ID = EMAILJS_REVIEWER_TEMPLATE_DEFAULT;
-  try { EMAILJS_REVIEWER_TEMPLATE_ID = (localStorage.getItem("arcReviewerTemplateId") || EMAILJS_REVIEWER_TEMPLATE_DEFAULT || "").trim(); } catch (e) {}
-  function raTplId() { return (EMAILJS_REVIEWER_TEMPLATE_ID || "").trim(); }
-  function raStatus(a) {
-    const st = String((a && a.status) || "pending").toLowerCase();
-    return (st === "approved" || st === "rejected") ? st : "pending";
-  }
-  function raIsRevoked(d) {
-    const st = String((d && d.status) || "active").toLowerCase();
-    return st === "revoked" || st === "rejected" || st === "inactive";
-  }
-  function raEmailParams(a, decision, profileLink) {
-    const approved = decision === "approved";
-    const subject = approved
-      ? "ARC Journals \u2014 your reviewer application has been approved"
-      : "ARC Journals \u2014 your reviewer application";
-    const message = approved
-      ? "Dear " + (a.fullName || "applicant") + ",\n\n" +
-        "We are pleased to inform you that your application to join the ARC Journals peer-review community has been approved.\n\n" +
-        "Your public reviewer profile is now live:\n" + (profileLink || "(open reviewers.html on the site)") + "\n\n" +
-        "As a reviewer you may be invited to evaluate manuscripts in your field, and each completed review is recognised with a Certificate of Appreciation.\n\n" +
-        "Thank you for supporting quality research publishing.\n\n\u2014 ARC Journals Editorial Board"
-      : "Dear " + (a.fullName || "applicant") + ",\n\n" +
-        "Thank you for applying to become a reviewer with ARC Journals. After careful consideration, the editorial board is unable to approve your application at this time.\n\n" +
-        "This does not prevent you from submitting articles or applying again in the future.\n\n\u2014 ARC Journals Editorial Board";
-    return {
-      to_email: a.email || "", email: a.email || "", recipient: a.email || "",
-      from_name: "ARC Journals Editorial Board",
-      full_name: a.fullName || "Applicant", name: a.fullName || "Applicant", user_name: a.fullName || "Applicant",
-      subject: subject,
-      decision: decision,
-      profile_link: profileLink || "",
-      message: message
-    };
-  }
-  /* ---- RA-END ---- */
-  async function raEmailDecision(app, decision, profileLink) {
-    if (!raTplId()) return { skipped: true, why: "no template configured" };
-    if (!emailjsReady) return { skipped: true, why: "email service unavailable" };
-    if (!app || !app.email) return { skipped: true, why: "the application has no email address" };
-    try {
-      await emailjs.send(EMAILJS_SERVICE_ID, raTplId(), raEmailParams(app, decision, profileLink));
-      return { ok: true };
-    } catch (e) {
-      const why = (e && (e.text || e.message)) ? String(e.text || e.message) : String(e);
-      console.warn("[ARC admin] reviewer " + decision + " email failed:", why);
-      return { ok: false, why };
-    }
-  }
-  function raNote(html, cls) {
-    const el = document.getElementById("raNote");
-    if (!el) return;
-    el.innerHTML = html;
-    el.style.color = cls === "ok" ? "#1e7b34" : (cls === "err" ? "#b91c1c" : "");
-  }
-  function raCardHTML(a) {
-    const st = raStatus(a);
-    const badge = '<span class="ra-badge ' + st + '">' + (st === "pending" ? "Pending" : st === "approved" ? "Approved" : "Rejected") + "</span>";
-    const meta = [];
-    if (a.institution) meta.push('<i class="fas fa-university"></i> ' + esc(a.institution));
-    if (a.country) meta.push('<i class="fas fa-globe-americas"></i> ' + esc(a.country));
-    const decided = [];
-    if (st !== "pending") {
-      if (a.decidedBy) decided.push("by " + esc(a.decidedBy));
-      if (a.decidedAt) decided.push(esc(fmtDateTime(a.decidedAt)));
-    }
-    const profileLink = a.reviewerId
-      ? "reviewer-profile.html?id=" + encodeURIComponent(a.reviewerId)
-      : "";
-    return '<div class="user-card" data-id="' + esc(a.id) + '">' +
-        '<div class="user-head">' +
-          '<div class="user-av-init">' + esc(initials(a.fullName)) + "</div>" +
-          '<div><h4 class="user-name">' + esc(a.fullName || "(no name)") + " " + badge + "</h4>" +
-          '<div class="user-mail">' + esc(a.email || "") + "</div></div>" +
-        "</div>" +
-        (meta.length ? '<p class="user-meta">' + meta.join("<br>") + "</p>" : "") +
-        '<p class="ra-applied"><i class="fas fa-clock"></i>Applied ' + esc(fmtDateTime(a.appliedAt)) +
-          (decided.length ? " \u00b7 decided " + decided.join(" ") : "") + "</p>" +
-        '<div class="user-foot btn-row">' +
-          (st === "pending"
-            ? '<button class="btn btn-approve ra-approve" data-id="' + esc(a.id) + '"><i class="fas fa-check"></i> Approve</button>' +
-              '<button class="btn btn-reject ra-reject" data-id="' + esc(a.id) + '"><i class="fas fa-times"></i> Reject</button>'
-            : "") +
-          (profileLink ? '<a class="btn btn-view" href="' + profileLink + '" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Profile</a>' : "") +
-          '<button class="btn btn-delete ra-delete" data-id="' + esc(a.id) + '"><i class="fas fa-trash-alt"></i> Delete</button>' +
-        "</div>" +
-      "</div>";
-  }
-  function renderReviewerApps() {
-    const box = document.getElementById("raList");
-    if (!box) return;
-    const pending = apps.filter((a) => raStatus(a) === "pending");
-    const decided = apps.filter((a) => raStatus(a) !== "pending");
-    document.getElementById("raCount").textContent =
-      pending.length + " pending application" + (pending.length === 1 ? "" : "s") +
-      " \u00b7 " + decided.length + " decided" + (apps.length ? " \u00b7 " + apps.length + " total" : "");
-    if (!apps.length) {
-      box.innerHTML = '<div class="empty-note" style="grid-column:1/-1;"><i class="fas fa-inbox"></i> ' +
-        'No reviewer applications yet.<br>Applications submitted on <b>reviewer.html</b> appear here the moment they arrive.</div>';
-      return;
-    }
-    if (!pending.length) {
-      box.innerHTML = '<div class="empty-note" style="grid-column:1/-1;"><i class="fas fa-check-double"></i> ' +
-        "No pending applications \u2014 the queue is clear.</div>" + decided.map(raCardHTML).join("");
-      wireReviewerApps();
-      return;
-    }
-    box.innerHTML = pending.map(raCardHTML).join("") + decided.map(raCardHTML).join("");
-    wireReviewerApps();
-  }
-  function wireReviewerApps() {
-    document.querySelectorAll(".ra-approve").forEach((btn) => {
-      btn.addEventListener("click", () => raApprove(btn.dataset.id));
-    });
-    document.querySelectorAll(".ra-reject").forEach((btn) => {
-      btn.addEventListener("click", () => raReject(btn.dataset.id));
-    });
-    document.querySelectorAll(".ra-delete").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!confirm("Delete this reviewer application? This cannot be undone.")) return;
-        btn.disabled = true;
-        try {
-          await deleteDoc(doc(db, "reviewerApplications", btn.dataset.id));
-          raNote("The application was deleted.");
-          loadAll();
-        } catch (err) {
-          console.error("[ARC admin] application delete:", err);
-          btn.disabled = false;
-          alert("Could not delete the application. " + (err && err.message ? err.message : ""));
-        }
-      });
-    });
-  }
-  async function raApprove(id) {
-    const a = apps.find((x) => x.id === id);
-    if (!a) return;
-    const btn = document.querySelector('.ra-approve[data-id="' + id + '"]');
-    const oldBtn = btn ? btn.innerHTML : "";
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Approving...'; }
-    try {
-      /* 1) create the public reviewer profile (the reviewers collection
-         feeds reviewers.html and reviewer-profile.html) */
-      const revRef = await addDoc(collection(db, "reviewers"), {
-        fullName: a.fullName || "",
-        institution: a.institution || "",
-        country: a.country || "",
-        status: "active",
-        promotedAt: Date.now(),
-        appId: id,
-        addedBy: myEmail
-      });
-      /* 2) mark the application approved */
-      await updateDoc(doc(db, "reviewerApplications", id), {
-        status: "approved", decidedBy: myEmail, decidedAt: Date.now(), reviewerId: revRef.id
-      });
-      /* 3) best-effort congratulations email to the applicant */
-      const profileLink = new URL("reviewer-profile.html?id=" + revRef.id, location.href).href;
-      const mail = await raEmailDecision(a, "approved", profileLink);
-      raNote('<i class="fas fa-check-circle"></i> <b>' + esc(a.fullName || "Application") + ' approved</b> \u2014 the reviewer profile is now live: <a href="' + esc(profileLink) + '" target="_blank" rel="noopener">open it</a>' +
-        (mail.ok ? " \u00b7 approval email sent to " + esc(a.email || "") + "."
-          : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ") \u2014 set the reviewer-notification template above (ready-made content in README.md)."
-          : " \u00b7 the email could not be sent (" + esc(mail.why) + ")."), "ok");
-      loadAll();
-    } catch (err) {
-      console.error("[ARC admin] reviewer approve:", err);
-      if (btn) { btn.disabled = false; btn.innerHTML = oldBtn; }
-      alert("Could not approve the application. " + (err && err.message ? err.message : ""));
-    }
-  }
-  async function raReject(id) {
-    const a = apps.find((x) => x.id === id);
-    if (!a) return;
-    if (!confirm("Reject the application of " + (a.fullName || "this applicant") + "? They will be notified by email if the notification template is configured.")) return;
-    const btn = document.querySelector('.ra-reject[data-id="' + id + '"]');
-    const oldBtn = btn ? btn.innerHTML : "";
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Rejecting...'; }
-    try {
-      await updateDoc(doc(db, "reviewerApplications", id), {
-        status: "rejected", decidedBy: myEmail, decidedAt: Date.now()
-      });
-      const mail = await raEmailDecision(a, "rejected", "");
-      raNote('<i class="fas fa-times-circle"></i> <b>' + esc(a.fullName || "Application") + ' rejected</b>' +
-        (mail.ok ? " \u00b7 rejection email sent to " + esc(a.email || "") + "."
-          : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ")."
-          : " \u00b7 the email could not be sent (" + esc(mail.why) + ")."), "err");
-      loadAll();
-    } catch (err) {
-      console.error("[ARC admin] reviewer reject:", err);
-      if (btn) { btn.disabled = false; btn.innerHTML = oldBtn; }
-      alert("Could not reject the application. " + (err && err.message ? err.message : ""));
-    }
-  }
-  function revCardHTML(r) {
-    const active = !raIsRevoked(r);
-    const badge = '<span class="ra-badge ' + (active ? "active" : "revoked") + '">' + (active ? "Active" : "Revoked") + "</span>";
-    const meta = [];
-    if (r.institution) meta.push('<i class="fas fa-university"></i> ' + esc(r.institution));
-    if (r.country) meta.push('<i class="fas fa-globe-americas"></i> ' + esc(r.country));
-    if (r.promotedAt) meta.push('<i class="fas fa-calendar-alt"></i> Reviewer since ' + esc(fmtDate(r.promotedAt)));
-    const profileLink = "reviewer-profile.html?id=" + encodeURIComponent(r.id);
-    return '<div class="user-card" data-id="' + esc(r.id) + '">' +
-        '<div class="user-head">' +
-          '<div class="user-av-init">' + esc(initials(r.fullName)) + "</div>" +
-          '<div><h4 class="user-name">' + esc(r.fullName || "(no name)") + " " + badge + "</h4>" +
-          '<div class="user-mail">Public reviewer profile</div></div>' +
-        "</div>" +
-        (meta.length ? '<p class="user-meta">' + meta.join("<br>") + "</p>" : "") +
-        '<div class="user-foot btn-row">' +
-          '<a class="btn btn-view" href="' + profileLink + '" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Profile</a>' +
-          (active
-            ? '<button class="btn btn-revoke rv-revoke" data-id="' + esc(r.id) + '"><i class="fas fa-eye-slash"></i> Revoke</button>'
-            : '<button class="btn btn-restore rv-restore" data-id="' + esc(r.id) + '"><i class="fas fa-eye"></i> Restore</button>') +
-          '<button class="btn btn-delete rv-delete" data-id="' + esc(r.id) + '"><i class="fas fa-trash-alt"></i> Delete</button>' +
-        "</div>" +
-      "</div>";
-  }
-  function renderReviewers() {
-    const box = document.getElementById("rvList");
-    if (!box) return;
-    const active = revs.filter((r) => !raIsRevoked(r));
-    document.getElementById("rvCount").textContent =
-      active.length + " active reviewer" + (active.length === 1 ? "" : "s") +
-      (revs.length !== active.length ? " \u00b7 " + (revs.length - active.length) + " revoked" : "");
-    if (!revs.length) {
-      box.innerHTML = '<div class="empty-note" style="grid-column:1/-1;"><i class="fas fa-users-slash"></i> ' +
-        "No approved reviewers yet. Approve an application above \u2014 the public Reviewer Profiles page (reviewers.html) updates instantly.</div>";
-      return;
-    }
-    box.innerHTML = revs.map(revCardHTML).join("");
-    wireReviewers();
-  }
-  function wireReviewers() {
-    document.querySelectorAll(".rv-revoke").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!confirm("Revoke this reviewer? Their public profile disappears from reviewers.html until you restore it.")) return;
-        btn.disabled = true;
-        try {
-          await updateDoc(doc(db, "reviewers", btn.dataset.id), { status: "revoked", revokedBy: myEmail, revokedAt: Date.now() });
-          raNote("<i class=\"fas fa-eye-slash\"></i> The reviewer was revoked \u2014 their public profile is hidden.");
-          loadAll();
-        } catch (err) {
-          console.error("[ARC admin] reviewer revoke:", err);
-          btn.disabled = false;
-          alert("Could not revoke the reviewer. " + (err && err.message ? err.message : ""));
-        }
-      });
-    });
-    document.querySelectorAll(".rv-restore").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        btn.disabled = true;
-        try {
-          await updateDoc(doc(db, "reviewers", btn.dataset.id), { status: "active", restoredBy: myEmail, restoredAt: Date.now() });
-          raNote('<i class="fas fa-eye"></i> The reviewer was restored \u2014 their public profile is visible again.', "ok");
-          loadAll();
-        } catch (err) {
-          console.error("[ARC admin] reviewer restore:", err);
-          btn.disabled = false;
-          alert("Could not restore the reviewer. " + (err && err.message ? err.message : ""));
-        }
-      });
-    });
-    document.querySelectorAll(".rv-delete").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!confirm("Delete this reviewer profile permanently? The application (if any) stays on record.")) return;
-        btn.disabled = true;
-        try {
-          await deleteDoc(doc(db, "reviewers", btn.dataset.id));
-          raNote("The reviewer profile was deleted.");
-          loadAll();
-        } catch (err) {
-          console.error("[ARC admin] reviewer delete:", err);
-          btn.disabled = false;
-          alert("Could not delete the reviewer profile. " + (err && err.message ? err.message : ""));
-        }
-      });
-    });
-  }
-  /* ---- reviewer-notification template box (same pattern as the review-email box) ---- */
-  function raTplUpdateUI() {
-    const input = document.getElementById("raTplId");
-    const hint = document.getElementById("raTplHint");
-    const cur = raTplId();
-    if (input && document.activeElement !== input) input.value = cur;
-    if (!hint) return;
-    if (cur) {
-      hint.className = "rf-tpl-hint ok";
-      hint.innerHTML = '<i class="fas fa-check-circle"></i> Saved. The new-application alert (reviewer.html), the approval email and the rejection email all use this template. Ready-made content is in README.md.';
-    } else {
-      hint.className = "rf-tpl-hint";
-      hint.innerHTML = 'Not set \u2014 reviewer emails are skipped silently: applications, approvals and rejections still work, only the notification emails are left out. Create a \u201cReviewer notification\u201d template in your EmailJS dashboard (ready-made subject + content in README.md) and paste its Template ID here.';
-    }
-  }
-  document.getElementById("raTplSave").addEventListener("click", () => {
-    const v = (document.getElementById("raTplId").value || "").trim();
-    EMAILJS_REVIEWER_TEMPLATE_ID = v;
-    try { if (v) localStorage.setItem("arcReviewerTemplateId", v); else localStorage.removeItem("arcReviewerTemplateId"); } catch (e) {}
-    raTplUpdateUI();
-    const hint = document.getElementById("raTplHint");
-    if (hint && v) {
-      hint.className = "rf-tpl-hint ok";
-      hint.innerHTML = '<i class="fas fa-check-circle"></i> Saved \u2014 reviewer emails will now use <code>' + esc(v) + '</code>. If a send fails with a \u201ctemplate not found\u201d error, copy the ID again from the EmailJS dashboard.';
-    }
-  });
-  document.getElementById("raTplId").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); document.getElementById("raTplSave").click(); }
-  });
-  raTplUpdateUI();
 
   /* ---------------- users list ---------------- */
   function subCountFor(uid) {

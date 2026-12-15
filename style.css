@@ -81,11 +81,17 @@ body {
   color: #c4452c;
 }
 
-/* =================Navigation links container============= */
+/* =================Navigation links container=============
+   v6 (Task 47): the menu has 10 items + the Donate dropdown. On a full
+   desktop they share one tidy row; from ~1240px down the gap/font shrink
+   smoothly, and below 1025px the hamburger menu takes over (see the
+   RESPONSIVE: MOBILE MENU block further down) — no more half-wrapped
+   two-row menu on tablets. */
 .nav-links {
   display: flex;
   gap: 1.6rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
 }
 .nav-links a {
   text-decoration: none;
@@ -93,6 +99,16 @@ body {
   color: #1f3a4b;
   font-size: 0.95rem;
   transition: color 0.2s;
+  white-space: nowrap;
+}
+/* tight desktop row: 1025–1240px — smaller gap + text so everything fits
+   on ONE line instead of wrapping onto a second row */
+@media (max-width: 1240px) and (min-width: 1025px) {
+  .nav-links { gap: 0.72rem; }
+  .nav-links a { font-size: 0.86rem; letter-spacing: -0.1px; }
+  .logo-area h1 { font-size: 1.42rem; }
+  .logo-area p { font-size: 0.68rem; }
+  .main-nav { padding: 0.8rem 1.1rem; }
 }
 .nav-links a:hover {
   color: #c4452c;
@@ -552,7 +568,7 @@ body {
 }
 
 /* ========== JOURNALS LISTING PAGES: Grid layout for journal cards ========== */
-	/* জার্নাল লিস্টিং গ্রিড - বড় স্ক্রিনে ২ কলাম */
+        /* জার্নাল লিস্টিং গ্রিড - বড় স্ক্রিনে ২ কলাম */
 .journals-grid-view {
   display: grid !important;
   grid-template-columns: repeat(2, 1fr) !important;
@@ -806,12 +822,14 @@ body {
   background-color: #f9f5f2;
   color: #c4452c;
 }
-@media (min-width: 769px) {
+@media (min-width: 1025px) {
   .dropdown:hover .dropdown-content {
     display: block;
   }
 }
-@media (max-width: 768px) {
+/* ===== v6: mobile/tablet dropdown behaviour now matches the new 1024px
+   hamburger breakpoint (was 768px) ===== */
+@media (max-width: 1024px) {
   .dropdown:hover .dropdown-content {
     display: none;
   }
@@ -828,35 +846,69 @@ body {
   }
 }
 
-/* ====================RESPONSIVE: MOBILE MENU==================== */
-@media (max-width: 768px) {
+/* ====================RESPONSIVE: MOBILE MENU (v6)====================
+   Hamburger below 1025px — tablets included, so the 10 menu items never
+   squeeze into a broken second row. The open panel is a clean, scrollable
+   list with comfortable touch targets and a subtle slide-down animation. */
+@media (max-width: 1024px) {
   .menu-toggle {
     display: block;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    line-height: 1;
+  }
+  .menu-toggle:hover { background: #f2f5f9; }
+  .main-nav {
+    flex-wrap: wrap;
   }
   .nav-links {
     display: none;
     flex-direction: column;
+    align-items: stretch;
     width: 100%;
     background: white;
-    padding: 1rem 0;
-    gap: 1rem;
-    text-align: center;
+    padding: 0.5rem 1rem 1rem;
+    gap: 0;
+    text-align: left;
     border-top: 1px solid #e9edf2;
-    margin-top: 1rem;
+    margin-top: 0.9rem;
+    max-height: 72vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 14px 30px rgba(10, 37, 64, 0.12);
+    animation: navSlideDown 0.22s ease both;
   }
   .nav-links.show {
     display: flex;
   }
-  .main-nav {
-    flex-wrap: wrap;
-  }
   .nav-links a {
-    padding: 0.5rem;
+    padding: 0.85rem 0.6rem;
+    font-size: 0.98rem;
+    border-bottom: 1px solid #eef2f8;
+    display: flex;
+    align-items: center;
   }
+  .nav-links a:last-of-type { border-bottom: none; }
   .nav-links a.active {
-    border-bottom: none;
+    padding: 0.85rem 0.6rem;
+    border-bottom: 1px solid #eef2f8;
     background: #f9f5f2;
+    border-radius: 8px;
+    color: #c4452c;
+    font-weight: 600;
   }
+  /* Donate dropdown opens inline inside the panel */
+  .dropdown { width: 100%; }
+  .dropbtn { width: 100%; justify-content: flex-start; }
+  .dropdown-content a {
+    padding-left: 1.6rem;
+    color: #55607a;
+  }
+}
+@keyframes navSlideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* ====================Other responsive adjustments===================== */
@@ -964,14 +1016,14 @@ body {
     grid-template-columns: 1fr;
   }
 }
-	/* Journal Cards */
+        /* Journal Cards */
 .jr-card { border: 1px solid #ddd; border-radius: 8px; padding: 1.2rem; margin-bottom: 1rem; }
 .jr-card h3 { margin: 0 0 0.4rem 0; }
 .jr-meta { font-size: 0.85rem; color: #666; margin-bottom: 0.6rem; }
 .jr-pdf-link { display: inline-block; margin-top: 0.6rem; font-weight: 600; }
 .jr-page-btn { margin: 0 4px; padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; }
 .jr-page-btn.active { background: #1a2b4c; color: #fff; }
-			/* Article Cards */
+                        /* Article Cards */
 .article-card { border: 1px solid #ddd; border-radius: 8px; padding: 1.2rem; margin-bottom: 1rem; }
 .article-card h3 { margin: 0 0 0.4rem 0; }
 .article-meta { font-size: 0.85rem; color: #666; margin-bottom: 0.6rem; }

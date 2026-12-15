@@ -10,6 +10,8 @@
 
   <!-- EmailJS SDK — notifies the editorial board when a new application arrives -->
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <!-- Task 47 — one shared place for the EmailJS service ID + the two template IDs -->
+  <script src="email-config.js"></script>
 
   <style>
     .rv-wrap { max-width: 880px; margin: 2.5rem auto 4.5rem; padding: 0 1.25rem; }
@@ -94,6 +96,19 @@
       .rv-steps { grid-template-columns: 1fr; }
       .rv-card { padding: 1.4rem 1.15rem; }
     }
+
+    /* Task 47 — reviewer-profiles strip (the menu button moved here) */
+    .rv-strip { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap;
+      background: linear-gradient(135deg, #f4f7fd 0%, #eef2fa 100%); }
+    .rv-strip-text { flex: 1; min-width: 260px; }
+    .rv-strip-text h2 { margin-bottom: .5rem; }
+    .rv-strip-text p { margin: 0; color: #4a5568; font-size: .93rem; line-height: 1.75; }
+    .rv-strip-actions { display: flex; flex-direction: column; gap: .6rem; min-width: 220px; }
+    .rv-btn-blue { background: #1f3d7a; color: #fff; justify-content: center; }
+    .rv-btn-blue:hover { background: #16305f; }
+    .rv-btn-ghostdark { background: #fff; color: #1f3d7a; border: 1px solid #c9d3e8; justify-content: center; }
+    .rv-btn-ghostdark:hover { background: #eef2fa; }
+    @media (max-width: 640px) { .rv-strip-actions { width: 100%; } }
   </style>
 </head>
 <body>
@@ -218,9 +233,24 @@
         <div class="rv-step">
           <span class="n">3</span>
           <h3>Your profile goes live</h3>
-          <p>Once approved, your public reviewer profile appears on the Reviewer Profiles page, and the
-            board may invite you to review manuscripts in your field.</p>
+          <p>Once approved, your public reviewer profile appears on the Reviewer Profiles page and you get
+            access to your own Reviewer Dashboard, where the editorial board sends you articles to review.</p>
         </div>
+      </div>
+    </div>
+
+    <!-- reviewer profiles strip (Task 47 — the menu button moved here) -->
+    <div class="rv-card rv-strip">
+      <div class="rv-strip-text">
+        <span class="rv-kicker"><i class="fas fa-users"></i> Our Reviewer Community</span>
+        <h2>Meet the Reviewers of ARC Journals</h2>
+        <p>Every approved reviewer has a public, verifiable profile on this site — browse the experts who
+          safeguard the quality of our published research, or check your own profile once your application
+          is approved.</p>
+      </div>
+      <div class="rv-strip-actions">
+        <a class="rv-btn rv-btn-blue" href="reviewers.html"><i class="fas fa-users"></i> Reviewer Profiles</a>
+        <a class="rv-btn rv-btn-ghostdark" href="reviewer-dashboard.html"><i class="fas fa-clipboard-check"></i> Reviewer Dashboard</a>
       </div>
     </div>
 
@@ -297,21 +327,30 @@
   const db = getFirestore(app);
 
   /* ---------------- EmailJS — admin notification ----------------
-     One template serves every reviewer email (new-application alert here,
-     approve/reject replies from admin.html). The site owner creates a
-     "Reviewer notification" template in the EmailJS dashboard and either
-     hard-codes its ID below or pastes it in the admin dashboard box
-     (saved in localStorage "arcReviewerTemplateId" — the same key admin.html
-     uses). Empty = emails are skipped silently and everything else keeps
-     working (the application is always saved to Firestore). */
-  const EMAILJS_PUBLIC_KEY = "ttN27BmvjDkBRaCDP";  /* verified working 2026-11-03 — keep in sync with submit.html/admin.html */
-  const EMAILJS_SERVICE_ID = "service_2d8znb7";
-  const EMAILJS_REVIEWER_TEMPLATE_DEFAULT = "";    /* e.g. "template_a1b2c3d" */
+     Task 47: the service ID and the two template IDs live in ONE place —
+     email-config.js (window.ARC_EMAIL). This page uses the ADMIN template
+     (Template-1): "a new reviewer application arrived" alerts to the
+     editorial board.
+     Priority: localStorage "arcTplAdminId" (set from reviewer-admin.html,
+     this browser only) → email-config.js adminTemplateId (works on every
+     device) → old "arcReviewerTemplateId" key (back-compat). Empty = the
+     email is skipped silently and everything else keeps working (the
+     application is always saved to Firestore). */
+  const EMAILJS_PUBLIC_KEY = (window.ARC_EMAIL && window.ARC_EMAIL.publicKey) || "ttN27BmvjDkBRaCDP";
+  const EMAILJS_SERVICE_ID = (window.ARC_EMAIL && window.ARC_EMAIL.serviceId) || "service_2d8znb7";
   const ADMIN_ALERT_EMAILS = ["ssbcpoint@gmail.com", "zulfiquarcyberlaw@gmail.com"];
 
-  let REVIEWER_TEMPLATE_ID = EMAILJS_REVIEWER_TEMPLATE_DEFAULT;
-  try { REVIEWER_TEMPLATE_ID = (localStorage.getItem("arcReviewerTemplateId") || EMAILJS_REVIEWER_TEMPLATE_DEFAULT || "").trim(); } catch (e) {}
-  function rvTplId() { return (REVIEWER_TEMPLATE_ID || "").trim(); }
+  function legacyReviewerTplId() {
+    try { return (localStorage.getItem("arcReviewerTemplateId") || "").trim(); } catch (e) { return ""; }
+  }
+  function resolveTpl(which) {
+    let ls = "";
+    try { ls = (localStorage.getItem(which === "admin" ? "arcTplAdminId" : "arcTplUserId") || "").trim(); } catch (e) {}
+    const cfg = String((window.ARC_EMAIL && (which === "admin" ? window.ARC_EMAIL.adminTemplateId
+                                                             : window.ARC_EMAIL.userTemplateId)) || "").trim();
+    return (ls || cfg || legacyReviewerTplId()).trim();
+  }
+  function rvTplId() { return resolveTpl("admin"); }
 
   let emailjsReady = false;
   try {
@@ -407,7 +446,7 @@
       let emailNote = "";
       if (!rvTplId()) {
         emailNote = "";
-        console.info("[ARC reviewer] no reviewer-notification template configured — skipping the admin alert email (set arcReviewerTemplateId, see README).");
+        console.info("[ARC reviewer] no reviewer-notification template configured — skipping the admin alert email (set adminTemplateId in email-config.js, see README).");
       } else if (!emailjsReady) {
         emailNote = '<br><small style="display:block;margin-top:4px;opacity:.9;">Note: the email service is unavailable right now, but your application was received.</small>';
       } else {

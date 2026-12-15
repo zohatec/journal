@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reviewer Admin — ARC Journals</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* The site frame (top bar, main menu, hero banner, footer) is styled by the
+     shared style.css — exactly like admin.html. Only this panel's own
+     components are styled below. */
+  .admin-wrap { max-width: 1500px; margin: 2rem auto; padding: 0 1.2rem; }
+
+  /* ---- header ---- */
+  .admin-header { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+  .admin-header h2 { margin: 0; font-family: 'Lora', serif; color: #1c2b4a; font-size: 1.5rem; }
+  .admin-header .who { font-size: .82rem; color: #66707f; margin-top: .3rem; }
+  .admin-header .who b { color: #1f3d7a; }
+  .btn { border: none; padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font: 600 .84rem 'Inter', sans-serif;
+    text-decoration: none; display: inline-flex; align-items: center; gap: .45rem; }
+  .btn-view { background: #fff; color: #1f3d7a; border: 1px solid #c9d3e8; } .btn-view:hover { background: #f0f4fb; }
+  .btn-logout { background: #555; color: #fff; } .btn-logout:hover { background: #444; }
+
+  /* ---- overview stats ---- */
+  .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: .8rem; margin-bottom: 1.6rem; }
+  .stat-card { background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: .95rem 1rem; text-align: center;
+    box-shadow: 0 2px 10px rgba(20,30,60,.05); }
+  .stat-card b { display: block; font-size: 1.5rem; font-family: 'Lora', serif; color: #1c2b4a; line-height: 1.2; }
+  .stat-card span { font-size: .72rem; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: #8a92a1; }
+  .stat-card.pd b { color: #b7791f; } .stat-card.ap b { color: #1e7b34; } .stat-card.mo b { color: #1f3d7a; } .stat-card.rv b { color: #c2410c; }
+
+  /* ---- sections ---- */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 1.8rem 0 .9rem; }
+  .sec-head h3 { margin: 0; font-family: 'Lora', serif; font-size: 1.15rem; color: #1c2b4a; }
+  .count-note { font-size: .78rem; color: #8a92a1; margin: 0 0 .8rem; }
+  .empty-note { background: #fff; border: 1px dashed #d9dfeb; border-radius: 12px; padding: 1.6rem 1.3rem; text-align: center;
+    color: #8a92a1; font-size: .9rem; line-height: 1.7; }
+
+  /* ---- reviewer application / reviewer cards ---- */
+  .users-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .9rem; }
+  .user-card { background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: 1rem 1.1rem;
+    box-shadow: 0 2px 10px rgba(20,30,60,.05); }
+  .user-head { display: flex; gap: .75rem; align-items: center; }
+  .user-av-init { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font: 600 .95rem 'Lora', serif; color: #fff; background: linear-gradient(135deg,#1f3d7a,#3d5fa8); flex: 0 0 auto; }
+  .user-name { margin: 0; font-family: 'Lora', serif; font-size: .98rem; color: #1c2b4a; line-height: 1.3; }
+  .user-mail { font-size: .76rem; color: #8a92a1; word-break: break-all; }
+  .user-meta { margin: .55rem 0 0; font-size: .8rem; color: #66707f; line-height: 1.65; }
+  .user-meta i { width: 16px; color: #9aa3b5; }
+  .user-foot { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; align-items: center; }
+  .btn-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .btn-approve { background: #1a7a3c; color: #fff; } .btn-approve:hover { background: #156832; }
+  .btn-reject { background: #fff; color: #b91c1c; border: 1px solid #f2c2c2; } .btn-reject:hover { background: #fdeeee; }
+  .btn-revoke { background: #fff; color: #66707f; border: 1px solid #d3d8e2; } .btn-revoke:hover { background: #f1f3f8; }
+  .btn-restore { background: #1f3d7a; color: #fff; } .btn-restore:hover { background: #16305f; }
+  .btn-delete { background: #c4452c; color: #fff; } .btn-delete:hover { background: #a83a24; }
+  .btn-send { background: #1f3d7a; color: #fff; } .btn-send:hover { background: #16305f; }
+
+  /* badges */
+  .ra-badge, .asg-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .74rem; font-weight: 700;
+    letter-spacing: .3px; text-transform: uppercase; }
+  .ra-badge.pending { background: #fdf6e7; color: #b7791f; border: 1px solid #ecd9ad; }
+  .ra-badge.approved, .ra-badge.active { background: #eefaf0; color: #1e7b34; border: 1px solid #bfe5c8; }
+  .ra-badge.rejected { background: #fdeeee; color: #b91c1c; border: 1px solid #f2c2c2; }
+  .ra-badge.revoked { background: #f1f3f8; color: #66707f; border: 1px solid #d9dfeb; }
+  .asg-badge.assigned { background: #eef2fa; color: #1f3d7a; border: 1px solid #d9e1f2; }
+  .asg-badge.completed { background: #fdf6e7; color: #b7791f; border: 1px solid #ecd9ad; }
+  .asg-badge.applied { background: #eefaf0; color: #1e7b34; border: 1px solid #bfe5c8; }
+  .ra-applied { font-size: .74rem; color: #8a92a1; margin: .45rem 0 0; }
+  .ra-applied i { color: #9aa3b5; margin-right: .25rem; }
+
+  /* dashboard-access mini form (Current Reviewers) */
+  .acct-row { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .65rem; padding-top: .65rem; border-top: 1px dashed #e6e8ee; }
+  .acct-row input { flex: 1; min-width: 150px; padding: .45rem .6rem; border: 1px solid #d3d8e2; border-radius: 8px;
+    font: inherit; font-size: .8rem; background: #fbfcfe; }
+  .acct-row input:focus { outline: none; border-color: #1f3d7a; box-shadow: 0 0 0 3px rgba(31,61,122,.12); }
+  .acct-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .72rem; font-weight: 600; color: #1e7b34;
+    background: #eefaf0; border: 1px solid #bfe5c8; border-radius: 12px; padding: 2px 9px; word-break: break-all; }
+  .acct-chip.off { color: #b7791f; background: #fdf6e7; border-color: #ecd9ad; }
+
+  /* ---- email template boxes (Task 47: two templates) ---- */
+  .tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; margin-bottom: .4rem; }
+  @media (max-width: 760px) { .tpl-grid { grid-template-columns: 1fr; } }
+  .rf-tplrow { background: #fff8ea; border: 1px solid #eedcab; border-radius: 9px; padding: .7rem .8rem .8rem;
+    font-size: .78rem; color: #55607a; }
+  .rf-tpl-head { font-weight: 700; color: #7a5c14; display: flex; align-items: center; gap: .4rem; margin-bottom: .45rem; }
+  .rf-tplrow input { display: block; width: 100%; box-sizing: border-box; font: inherit; font-family: inherit; font-size: .8rem;
+    color: #1f3d7a; padding: .45rem .55rem; border: 1px solid #d9c896; border-radius: 6px; background: #fff; margin-bottom: .45rem; }
+  .rf-tplrow input:focus { outline: 2px solid #e8c56a; border-color: #c9a94e; }
+  .rf-tpl-save { display: block; width: 100%; font: inherit; font-family: inherit; font-size: .78rem; font-weight: 700; color: #fff;
+    background: #b98a1e; border: 0; border-radius: 6px; padding: .45rem .5rem; cursor: pointer; margin-bottom: .5rem; }
+  .rf-tpl-save:hover { background: #a1761a; }
+  .rf-tpl-hint { line-height: 1.55; color: #6b5a2c; }
+  .rf-tpl-hint.ok { color: #1e6b3a; }
+  .rf-tpl-hint code { background: #fff; border: 1px solid #e3d5a8; border-radius: 4px; padding: 0 .25rem; font-size: .72rem; word-break: break-all; }
+
+  /* ---- assign panel ---- */
+  .assign-panel { background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: 1.1rem 1.2rem;
+    box-shadow: 0 2px 10px rgba(20,30,60,.05); margin-bottom: 1rem; }
+  .assign-grid { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; gap: .8rem; }
+  @media (max-width: 900px) { .assign-grid { grid-template-columns: 1fr; } }
+  .assign-grid label { font-size: .76rem; font-weight: 700; letter-spacing: .3px; text-transform: uppercase;
+    color: #8a92a1; display: block; margin-bottom: .35rem; }
+  .assign-grid select, .assign-grid input { width: 100%; padding: .55rem .7rem; border: 1px solid #d3d8e2; border-radius: 9px;
+    font: inherit; font-size: .88rem; background: #fbfcfe; color: #222; box-sizing: border-box; }
+  .assign-grid select:focus, .assign-grid input:focus { outline: none; border-color: #1f3d7a; background: #fff;
+    box-shadow: 0 0 0 3px rgba(31,61,122,.12); }
+  .assign-foot { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; margin-top: .85rem; }
+  .assign-foot .hint { font-size: .76rem; color: #8a92a1; line-height: 1.5; }
+
+  /* ---- assignment cards + review box ---- */
+  .asg-card { grid-column: 1 / -1; }
+  #asgList { display: flex; flex-direction: column; gap: .8rem; }
+  .rw-box { background: #f6f8fc; border: 1px solid #e6eaf3; border-radius: 9px; padding: .7rem .8rem; margin-top: .6rem;
+    font-size: .82rem; color: #4a5568; line-height: 1.65; }
+  .rw-box .rw-head { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .4rem; }
+  .rw-rec { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .72rem; font-weight: 700;
+    letter-spacing: .3px; text-transform: uppercase; }
+  .rw-rec.accept { background: #eefaf0; color: #1e7b34; border: 1px solid #bfe5c8; }
+  .rw-rec.minor-revision { background: #fdf6e7; color: #b7791f; border: 1px solid #ecd9ad; }
+  .rw-rec.major-revision { background: #fff1ec; color: #c2410c; border: 1px solid #ffd9c7; }
+  .rw-rec.reject { background: #fdeeee; color: #b91c1c; border: 1px solid #f2c2c2; }
+  .rw-stars { color: #b98a1e; font-size: .78rem; letter-spacing: 1px; }
+  .rw-comments { white-space: pre-wrap; word-break: break-word; border-left: 3px solid #d9e1f2; padding-left: .6rem; margin-top: .3rem; }
+  .asg-note { background: #fff7f3; border: 1px solid #ffd9c7; border-radius: 9px; padding: .5rem .7rem;
+    font-size: .8rem; color: #9a3412; line-height: 1.55; margin: .55rem 0 0; }
+  .asg-note b { color: #c2410c; }
+
+  .denied { background: #fff; border: 1px solid #f2c2c2; border-radius: 14px; padding: 2.4rem 2rem; text-align: center;
+    box-shadow: 0 6px 26px rgba(20,30,60,.08); max-width: 560px; margin: 3rem auto; }
+  .denied i.big { font-size: 2.2rem; color: #b91c1c; margin-bottom: .9rem; display: block; }
+  .denied h2 { margin: 0 0 .5rem; font-family: 'Lora', serif; color: #1c2b4a; }
+  .denied p { margin: 0 0 1.3rem; color: #66707f; font-size: .92rem; line-height: 1.7; }
+  .denied .btn-admin { background: #1f3d7a; color: #fff; }
+
+  @media (max-width: 860px) { .stats-row { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="site-wrapper">
+
+  <!-- ===== top bar (same as every page of the site) ===== -->
+  <div class="top-bar">
+    <span><i class="fas fa-gavel"></i> 24/7 Legal Counsel</span>
+    <a href="tel:+8801712534626"><i class="fas fa-phone-alt"></i> +880 1712534626</a>
+    <a href="mailto:contact@arc.com"><i class="far fa-envelope"></i> contact@arc.com</a>
+    <a href="https://wa.me/8801712534626" target="_blank" class="whatsapp-link"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+    <a href="admin-login.html" class="login-link"><i class="fas fa-user-shield"></i> Log In</a>
+  </div>
+
+  <!-- ===== main menu (populated by menu.js — same as every page) ===== -->
+  <nav class="main-nav">
+    <div class="logo-area"><h1>ARC Journals</h1><p>Advocacy | Research | Results</p></div>
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <!-- ===== hero banner (same .hero-search as the other pages) ===== -->
+  <div class="hero-search">
+    <h2>Reviewer Admin</h2>
+    <div class="tagline">Applications, reviewer profiles, review assignments and reviewer emails — all in one place</div>
+  </div>
+
+  <div class="admin-wrap" id="adminWrap">
+  <div class="admin-header" id="adminHeader">
+    <div>
+      <h2><i class="fas fa-users-cog"></i> Reviewer Admin</h2>
+      <div class="who">Signed in as <b id="whoEmail"></b></div>
+    </div>
+    <div style="display:flex; gap:.55rem; flex-wrap:wrap;">
+      <a class="btn btn-view" href="admin.html"><i class="fas fa-tachometer-alt"></i> Main Admin Dashboard</a>
+      <a class="btn btn-view" href="reviewer-dashboard.html"><i class="fas fa-clipboard-check"></i> Reviewer Dashboard</a>
+      <a class="btn btn-view" href="index.html"><i class="fas fa-globe"></i> View Site</a>
+      <button class="btn btn-logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Log Out</button>
+    </div>
+  </div>
+
+  <!-- overview stats -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card pd"><b id="stPendingApps">–</b><span>Pending Applications</span></div>
+    <div class="stat-card"><b id="stTotalApps">–</b><span>Total Applications</span></div>
+    <div class="stat-card ap"><b id="stActiveReviewers">–</b><span>Active Reviewers</span></div>
+    <div class="stat-card mo"><b id="stOpenAssign">–</b><span>Awaiting Review</span></div>
+    <div class="stat-card rv"><b id="stDoneReviews">–</b><span>Reviews Submitted</span></div>
+    <div class="stat-card pd"><b id="stAwaitApply">–</b><span>Awaiting Apply</span></div>
+  </div>
+
+  <!-- ===== email templates (Task 47 — two boxes) ===== -->
+  <div class="sec-head">
+    <h3><i class="fas fa-envelope-open-text"></i> Email Templates (EmailJS)</h3>
+  </div>
+  <div class="tpl-grid">
+    <div class="rf-tplrow">
+      <div class="rf-tpl-head"><i class="fas fa-bell"></i> Template-1 — Admin alert (to the editors)</div>
+      <input type="text" id="tplAdminId" placeholder="Paste Template-1 ID, e.g. template_a1b2c3d" spellcheck="false" autocomplete="off">
+      <button class="rf-tpl-save" id="tplAdminSave" type="button"><i class="fas fa-save"></i> Save admin template ID</button>
+      <div class="rf-tpl-hint" id="tplAdminHint"></div>
+    </div>
+    <div class="rf-tplrow">
+      <div class="rf-tpl-head"><i class="fas fa-user-envelope"></i> Template-2 — Reviewer notification (to applicants/reviewers)</div>
+      <input type="text" id="tplUserId" placeholder="Paste Template-2 ID, e.g. template_x9y8z7w" spellcheck="false" autocomplete="off">
+      <button class="rf-tpl-save" id="tplUserSave" type="button"><i class="fas fa-save"></i> Save reviewer template ID</button>
+      <div class="rf-tpl-hint" id="tplUserHint"></div>
+    </div>
+  </div>
+  <p class="count-note">Simplest: put both IDs once in <b>email-config.js</b> (works on every device, including reviewer-dashboard.html).
+    These boxes override that file in <i>this</i> browser only.</p>
+
+  <!-- ===== reviewer applications ===== -->
+  <div class="sec-head">
+    <h3><i class="fas fa-user-plus"></i> Reviewer Applications</h3>
+  </div>
+  <p class="count-note" id="raNote"></p>
+  <p class="count-note" id="raCount"></p>
+  <div class="users-grid" id="raList">Loading...</div>
+
+  <!-- ===== current reviewers ===== -->
+  <div class="sec-head">
+    <h3><i class="fas fa-users-cog"></i> Current Reviewers</h3>
+  </div>
+  <p class="count-note" id="rvNote"></p>
+  <p class="count-note" id="rvCount"></p>
+  <div class="users-grid" id="rvList">Loading...</div>
+
+  <!-- ===== assign an article for review ===== -->
+  <div class="sec-head">
+    <h3><i class="fas fa-paper-plane"></i> Send an Article for Review</h3>
+  </div>
+  <div class="assign-panel">
+    <div class="assign-grid">
+      <div>
+        <label for="asReviewer">1 · Reviewer</label>
+        <select id="asReviewer"><option value="">Choose an active reviewer...</option></select>
+      </div>
+      <div>
+        <label for="asEmail">2 · Reviewer email (for the notification)</label>
+        <input type="email" id="asEmail" placeholder="reviewer@example.com" autocomplete="off">
+      </div>
+      <div>
+        <label for="asSubmission">3 · Article (submission)</label>
+        <select id="asSubmission"><option value="">Choose a submission...</option></select>
+      </div>
+    </div>
+    <div class="assign-foot">
+      <input type="text" id="asNote" placeholder="Optional note to the reviewer, e.g. “Please focus on the methodology section”"
+             style="flex:1; min-width:230px; padding:.55rem .7rem; border:1px solid #d3d8e2; border-radius:9px; font:inherit; font-size:.88rem;">
+      <button class="btn btn-send" id="asBtn" type="button"><i class="fas fa-paper-plane"></i> Assign &amp; notify by email</button>
+    </div>
+    <div class="assign-foot"><span class="hint">The reviewer opens their Reviewer Dashboard, reads the article file and submits the review —
+      you get an email, and the review appears in the list below. Reviewers can only review; they can never delete anything.</span></div>
+  </div>
+  <p class="count-note" id="asNoteLine"></p>
+  <p class="count-note" id="asCount"></p>
+  <div id="asgList">Loading...</div>
+</div>
+
+  <!-- ===== footer (same as every page of the site) ===== -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col"><h4>ARC Journals</h4><p>University of Rajshahi.</p><p><i class="fas fa-phone"></i> +880 1712534626</p></div>
+      <div class="footer-col"><h4>Resources</h4><p><a href="reviewer.html">Apply as Reviewer</a></p><p><a href="reviewers.html">Reviewer Profiles</a></p></div>
+      <div class="footer-col"><h4>Publishing</h4><p><a href="#">Open Access Policy</a></p></div>
+    </div>
+    <div class="copyright">© 2026 ARC Journals</div>
+  </footer>
+</div><!-- /site-wrapper -->
+
+<!-- ===== site scripts (same set and order as the other pages) ===== -->
+<script src="journals-data.js"></script>
+<script src="email-config.js"></script>
+<script src="menu.js"></script>
+<script src="script.js"></script>
+<script src="footer.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+  import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, query, where }
+    from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD89i0iqHXWY6mG1P1ErFkf8Otbunsx6LU",
+    authDomain: "my-journal-a0eaa.firebaseapp.com",
+    projectId: "my-journal-a0eaa",
+    storageBucket: "my-journal-a0eaa.firebasestorage.app",
+    messagingSenderId: "577249786861",
+    appId: "1:577249786861:web:489745d30cd82b6ca6c5e4"
+  };
+
+  /* ============================================================
+     ADMIN ACCOUNTS — must be kept in sync with admin-login.html,
+     admin.html, menu.js, login.html, profile.html and the
+     Firestore rules (firestore-rules.txt).
+     ============================================================ */
+  const ADMIN_EMAILS = [
+    "ssbcpoint@gmail.com",
+    "zulfiquarcyberlaw@gmail.com"
+  ];
+  const isAdminEmail = (e) => ADMIN_EMAILS.includes(String(e || "").trim().toLowerCase());
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  /* ---------------- EmailJS (Task 47) ----------------
+     The service ID and both template IDs live in email-config.js.
+     The two boxes above override them in this browser via localStorage
+     ("arcTplAdminId" / "arcTplUserId"); the old "arcReviewerTemplateId"
+     key still works as a last-resort fallback. */
+  const EMAILJS_PUBLIC_KEY = (window.ARC_EMAIL && window.ARC_EMAIL.publicKey) || "ttN27BmvjDkBRaCDP";
+  const EMAILJS_SERVICE_ID = (window.ARC_EMAIL && window.ARC_EMAIL.serviceId) || "service_2d8znb7";
+
+  function legacyReviewerTplId() {
+    try { return (localStorage.getItem("arcReviewerTemplateId") || "").trim(); } catch (e) { return ""; }
+  }
+  function resolveTpl(which) {
+    let ls = "";
+    try { ls = (localStorage.getItem(which === "admin" ? "arcTplAdminId" : "arcTplUserId") || "").trim(); } catch (e) {}
+    const cfg = String((window.ARC_EMAIL && (which === "admin" ? window.ARC_EMAIL.adminTemplateId
+                                                             : window.ARC_EMAIL.userTemplateId)) || "").trim();
+    return (ls || cfg || legacyReviewerTplId()).trim();
+  }
+  function adminTplId() { return resolveTpl("admin"); }
+  function userTplId()  { return resolveTpl("user"); }
+
+  let emailjsReady = false;
+  try {
+    if (typeof emailjs !== "undefined") { emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); emailjsReady = true; }
+  } catch (e) { console.warn("[ARC reviewer-admin] EmailJS init failed:", e); }
+
+  async function sendTplEmail(which, params) {
+    const tpl = which === "admin" ? adminTplId() : userTplId();
+    if (!tpl) return { skipped: true, why: "no template configured" };
+    if (!emailjsReady) return { skipped: true, why: "email service unavailable" };
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, tpl, params);
+      return { ok: true };
+    } catch (e) {
+      const why = (e && (e.text || e.message)) ? String(e.text || e.message) : String(e);
+      console.warn("[ARC reviewer-admin] " + which + " email failed:", why);
+      return { ok: false, why };
+    }
+  }
+
+  /* ---------------- state ---------------- */
+  let apps = [];      /* reviewer applications */
+  let revs = [];      /* approved reviewers = public profiles */
+  let accts = [];     /* reviewerAccounts — dashboard access */
+  let assigns = [];   /* reviewAssignments */
+  let reviews = [];   /* reviewerReviews (submitted reviews) */
+  let subs = [];      /* submissions (public read) — for the assign picker */
+  let loaded = false;
+  let myEmail = "";   /* signed-in admin's email */
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function tsNum(v) {
+    if (v == null) return 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "string") { const n = Date.parse(v); return isNaN(n) ? 0 : n; }
+    if (typeof v.toMillis === "function") return v.toMillis();
+    return 0;
+  }
+  function fmtDate(v) {
+    try {
+      const t = tsNum(v);
+      return t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+    } catch (e) { return ""; }
+  }
+  function fmtDateTime(v) {
+    const t = tsNum(v);
+    if (!t) return "";
+    return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) +
+      ", " + new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  }
+  function initials(name) {
+    return String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
+  }
+
+  /* ---------------- gate ----------------
+     Only administrators may open this page — exactly like admin.html. */
+  onAuthStateChanged(auth, (user) => {
+    if (!user) { window.location.href = "admin-login.html"; return; }
+    if (!isAdminEmail(user.email)) { renderAccessDenied(user.email); return; }
+    myEmail = String(user.email || "").trim().toLowerCase();
+    document.getElementById("whoEmail").textContent = user.email || "";
+    if (!loaded) loadAll();
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    try { await signOut(auth); } catch (e) { console.warn(e); }
+    window.location.href = "login.html";
+  });
+
+  function renderAccessDenied(email) {
+    document.getElementById("adminHeader").style.display = "none";
+    document.getElementById("statsRow").style.display = "none";
+    document.getElementById("raList").innerHTML = "";
+    document.getElementById("rvList").innerHTML = "";
+    document.getElementById("asgList").innerHTML = "";
+    document.getElementById("adminWrap").innerHTML =
+      '<div class="denied">' +
+        '<i class="fas fa-user-lock big"></i>' +
+        '<h2>Access denied</h2>' +
+        '<p>The account you are signed in with (<b>' + esc(email || "unknown") + '</b>) is not an administrator account.<br>' +
+        'The Reviewer Admin dashboard can only be opened with an administrator account.</p>' +
+        '<a class="btn btn-admin" href="admin-login.html"><i class="fas fa-sign-in-alt"></i> Go to Admin Login</a>' +
+      '</div>';
+  }
+
+  /* ---------------- data loading ---------------- */
+  async function loadAll() {
+    loaded = true;
+    const safeRead = async (name, coll, sortField) => {
+      try {
+        const snap = await getDocs(collection(db, coll));
+        const list = [];
+        snap.forEach((s) => { const d = s.data(); d.id = s.id; list.push(d); });
+        if (sortField) list.sort((a, b) => tsNum(b[sortField]) - tsNum(a[sortField]));
+        return list;
+      } catch (e) {
+        console.warn("[ARC reviewer-admin] " + name + " read failed:", e);
+        return [];
+      }
+    };
+    apps    = await safeRead("reviewerApplications", "reviewerApplications", "appliedAt");
+    revs    = await safeRead("reviewers", "reviewers", "promotedAt");
+    accts   = await safeRead("reviewerAccounts", "reviewerAccounts", "createdAt");
+    assigns = await safeRead("reviewAssignments", "reviewAssignments", "assignedAt");
+    reviews = await safeRead("reviewerReviews", "reviewerReviews", "submittedAt");
+    subs    = await safeRead("submissions", "submissions", "submittedAt");
+    renderStats();
+    renderReviewerApps();
+    renderReviewers();
+    renderAssignPanel();
+    renderAssigns();
+  }
+
+  /* ---------------- overview stats ---------------- */
+  function renderStats() {
+    const pendingApps = apps.filter((a) => raStatus(a) === "pending").length;
+    const activeRevs  = revs.filter((r) => !raIsRevoked(r)).length;
+    const open        = assigns.filter((a) => String(a.status || "assigned") === "assigned").length;
+    const done        = reviews.length;
+    const awaiting    = reviews.filter((r) => !r.applied).length;
+    document.getElementById("stPendingApps").textContent = pendingApps;
+    document.getElementById("stTotalApps").textContent = apps.length;
+    document.getElementById("stActiveReviewers").textContent = activeRevs;
+    document.getElementById("stOpenAssign").textContent = open;
+    document.getElementById("stDoneReviews").textContent = done;
+    document.getElementById("stAwaitApply").textContent = awaiting;
+  }
+
+  /* ================================================================
+     REVIEWER APPLICATIONS
+     reviewer.html saves applications in "reviewerApplications";
+     approving one creates the public profile in "reviewers" AND the
+     private dashboard-access document in "reviewerAccounts" (so the
+     reviewer can sign in with the same email and open
+     reviewer-dashboard.html). Approve / Reject emails the applicant
+     through Template-2 (best-effort — a missing template never blocks
+     the decision).
+     ================================================================ */
+  /* ---- RA-BEGIN (pure helpers — mirrored in the test harness) ---- */
+  function raStatus(a) {
+    const st = String((a && a.status) || "pending").toLowerCase();
+    return (st === "approved" || st === "rejected") ? st : "pending";
+  }
+  function raIsRevoked(d) {
+    const st = String((d && d.status) || "active").toLowerCase();
+    return st === "revoked" || st === "rejected" || st === "inactive";
+  }
+  function validEmail(e) {
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e || "").trim());
+  }
+  function raEmailParams(a, decision, profileLink) {
+    const approved = decision === "approved";
+    const subject = approved
+      ? "ARC Journals \u2014 your reviewer application has been approved"
+      : "ARC Journals \u2014 your reviewer application";
+    const message = approved
+      ? "Dear " + (a.fullName || "applicant") + ",\n\n" +
+        "We are pleased to inform you that your application to join the ARC Journals peer-review community has been approved.\n\n" +
+        "Your public reviewer profile is now live:\n" + (profileLink || "(open reviewers.html on the site)") + "\n\n" +
+        "You now also have access to your own Reviewer Dashboard. Sign up / log in on the site with THIS email address, " +
+        "then open the Reviewer Dashboard (the top-bar button or reviewer-dashboard.html). Articles to review will appear there.\n\n" +
+        "Each completed review is recognised with a Certificate of Appreciation.\n\n" +
+        "Thank you for supporting quality research publishing.\n\n\u2014 ARC Journals Editorial Board"
+      : "Dear " + (a.fullName || "applicant") + ",\n\n" +
+        "Thank you for applying to become a reviewer with ARC Journals. After careful consideration, the editorial board is unable to approve your application at this time.\n\n" +
+        "This does not prevent you from submitting articles or applying again in the future.\n\n\u2014 ARC Journals Editorial Board";
+    return {
+      to_email: a.email || "", email: a.email || "", recipient: a.email || "",
+      from_name: "ARC Journals Editorial Board",
+      full_name: a.fullName || "Applicant", name: a.fullName || "Applicant", user_name: a.fullName || "Applicant",
+      subject: subject,
+      decision: decision,
+      profile_link: profileLink || "",
+      message: message
+    };
+  }
+  /* ---- RA-END ---- */
+
+  function raNote(html, cls) {
+    const el = document.getElementById("raNote");
+    if (!el) return;
+    el.innerHTML = html;
+    el.style.color = cls === "ok" ? "#1e7b34" : (cls === "err" ? "#b91c1c" : "");
+  }
+
+  function raCardHTML(a) {
+    const st = raStatus(a);
+    const badge = '<span class="ra-badge ' + st + '">' + (st === "pending" ? "Pending" : st === "approved" ? "Approved" : "Rejected") + "</span>";
+    const meta = [];
+    if (a.institution) meta.push('<i class="fas fa-university"></i> ' + esc(a.institution));
+    if (a.country) meta.push('<i class="fas fa-globe-americas"></i> ' + esc(a.country));
+    const decided = [];
+    if (st !== "pending") {
+      if (a.decidedBy) decided.push("by " + esc(a.decidedBy));
+      if (a.decidedAt) decided.push(esc(fmtDateTime(a.decidedAt)));
+    }
+    const profileLink = a.reviewerId
+      ? "reviewer-profile.html?id=" + encodeURIComponent(a.reviewerId)
+      : "";
+    return '<div class="user-card" data-id="' + esc(a.id) + '">' +
+        '<div class="user-head">' +
+          '<div class="user-av-init">' + esc(initials(a.fullName)) + "</div>" +
+          '<div><h4 class="user-name">' + esc(a.fullName || "(no name)") + " " + badge + "</h4>" +
+          '<div class="user-mail">' + esc(a.email || "") + "</div></div>" +
+        "</div>" +
+        (meta.length ? '<p class="user-meta">' + meta.join("<br>") + "</p>" : "") +
+        '<p class="ra-applied"><i class="fas fa-clock"></i>Applied ' + esc(fmtDateTime(a.appliedAt)) +
+          (decided.length ? " \u00b7 decided " + decided.join(" ") : "") + "</p>" +
+        '<div class="user-foot btn-row">' +
+          (st === "pending"
+            ? '<button class="btn btn-approve ra-approve" data-id="' + esc(a.id) + '"><i class="fas fa-check"></i> Approve</button>' +
+              '<button class="btn btn-reject ra-reject" data-id="' + esc(a.id) + '"><i class="fas fa-times"></i> Reject</button>'
+            : "") +
+          (profileLink ? '<a class="btn btn-view" href="' + profileLink + '" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Profile</a>' : "") +
+          '<button class="btn btn-delete ra-delete" data-id="' + esc(a.id) + '"><i class="fas fa-trash-alt"></i> Delete</button>' +
+        "</div>" +
+      "</div>";
+  }
+  function renderReviewerApps() {
+    const box = document.getElementById("raList");
+    if (!box) return;
+    const pending = apps.filter((a) => raStatus(a) === "pending");
+    const decided = apps.filter((a) => raStatus(a) !== "pending");
+    document.getElementById("raCount").textContent =
+      pending.length + " pending application" + (pending.length === 1 ? "" : "s") +
+      " \u00b7 " + decided.length + " decided" + (apps.length ? " \u00b7 " + apps.length + " total" : "");
+    if (!apps.length) {
+      box.innerHTML = '<div class="empty-note" style="grid-column:1/-1;"><i class="fas fa-inbox"></i> ' +
+        'No reviewer applications yet.<br>Applications submitted on <b>reviewer.html</b> appear here the moment they arrive.</div>';
+      return;
+    }
+    if (!pending.length) {
+      box.innerHTML = '<div class="empty-note" style="grid-column:1/-1;"><i class="fas fa-check-double"></i> ' +
+        "No pending applications \u2014 the queue is clear.</div>" + decided.map(raCardHTML).join("");
+      wireReviewerApps();
+      return;
+    }
+    box.innerHTML = pending.map(raCardHTML).join("") + decided.map(raCardHTML).join("");
+    wireReviewerApps();
+  }
+  function wireReviewerApps() {
+    document.querySelectorAll(".ra-approve").forEach((btn) => {
+      btn.addEventListener("click", () => raApprove(btn.dataset.id));
+    });
+    document.querySelectorAll(".ra-reject").forEach((btn) => {
+      btn.addEventListener("click", () => raReject(btn.dataset.id));
+    });
+    document.querySelectorAll(".ra-delete").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete this reviewer application? This cannot be undone.")) return;
+        btn.disabled = true;
+        try {
+          await deleteDoc(doc(db, "reviewerApplications", btn.dataset.id));
+          raNote("The application was deleted.");
+          loadAll();
+        } catch (err) {
+          console.error("[ARC reviewer-admin] application delete:", err);
+          btn.disabled = false;
+          alert("Could not delete the application. " + (err && err.message ? err.message : ""));
+        }
+      });
+    });
+  }
+  async function raApprove(id) {
+    const a = apps.find((x) => x.id === id);
+    if (!a) return;
+    const btn = document.querySelector('.ra-approve[data-id="' + id + '"]');
+    const oldBtn = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Approving...'; }
+    try {
+      /* 1) create the public reviewer profile (feeds reviewers.html and
+         reviewer-profile.html) */
+      const revRef = await addDoc(collection(db, "reviewers"), {
+        fullName: a.fullName || "",
+        institution: a.institution || "",
+        country: a.country || "",
+        status: "active",
+        promotedAt: Date.now(),
+        appId: id,
+        addedBy: myEmail
+      });
+      /* 2) mark the application approved */
+      await updateDoc(doc(db, "reviewerApplications", id), {
+        status: "approved", decidedBy: myEmail, decidedAt: Date.now(), reviewerId: revRef.id
+      });
+      /* 3) give the reviewer access to reviewer-dashboard.html: a private
+         reviewerAccounts document keyed to their email. The reviewer logs
+         in with THIS email and the dashboard opens for them. */
+      let acctNote = "";
+      try {
+        await addDoc(collection(db, "reviewerAccounts"), {
+          email: String(a.email || "").trim().toLowerCase(),
+          fullName: a.fullName || "",
+          reviewerId: revRef.id,
+          status: "active",
+          createdAt: Date.now(),
+          appId: id,
+          createdBy: myEmail
+        });
+        acctNote = "dashboard access enabled for " + esc(a.email || "");
+      } catch (acctErr) {
+        console.warn("[ARC reviewer-admin] reviewerAccounts create:", acctErr);
+        acctNote = '<span style="color:#b7791f;">dashboard access could NOT be enabled (' +
+          esc(acctErr.message || acctErr) + ') \u2014 check the Firestore rules, then use the "Dashboard access" form below</span>';
+      }
+      /* 4) best-effort congratulations email to the applicant */
+      const profileLink = new URL("reviewer-profile.html?id=" + revRef.id, location.href).href;
+      const mail = await sendTplEmail("user", raEmailParams(a, "approved", profileLink));
+      raNote('<i class="fas fa-check-circle"></i> <b>' + esc(a.fullName || "Application") + ' approved</b> \u2014 the reviewer profile is now live: <a href="' + esc(profileLink) + '" target="_blank" rel="noopener">open it</a>' +
+        " \u00b7 " + acctNote +
+        (mail.ok ? " \u00b7 approval email sent to " + esc(a.email || "") + "."
+          : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ") \u2014 set Template-2 above or in email-config.js."
+          : " \u00b7 the email could not be sent (" + esc(mail.why) + ")."), "ok");
+      loadAll();
+    } catch (err) {
+      console.error("[ARC reviewer-admin] reviewer approve:", err);
+      if (btn) { btn.disabled = false; btn.innerHTML = oldBtn; }
+      alert("Could not approve the application. " + (err && err.message ? err.message : ""));
+    }
+  }
+  async function raReject(id) {
+    const a = apps.find((x) => x.id === id);
+    if (!a) return;
+    if (!confirm("Reject the application of " + (a.fullName || "this applicant") + "? They will be notified by email if Template-2 is configured.")) return;
+    const btn = document.querySelector('.ra-reject[data-id="' + id + '"]');
+    const oldBtn = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Rejecting...'; }
+    try {
+      await updateDoc(doc(db, "reviewerApplications", id), {
+        status: "rejected", decidedBy: myEmail, decidedAt: Date.now()
+      });
+      const mail = await sendTplEmail("user", raEmailParams(a, "rejected", ""));
+      raNote('<i class="fas fa-times-circle"></i> <b>' + esc(a.fullName || "Application") + ' rejected</b>' +
+        (mail.ok ? " \u00b7 rejection email sent to " + esc(a.email || "") + "."
+          : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ")."
+          : " \u00b7 the email could not be sent (" + esc(mail.why) + ")."), "err");
+      loadAll();
+    } catch (err) {
+      console.error("[ARC reviewer-admin] reviewer reject:", err);
+      if (btn) { btn.disabled = false; btn.innerHTML = oldBtn; }
+      alert("Could not reject the application. " + (err && err.message ? err.message : ""));
+    }
+  }
+
+  /* ================================================================
+     CURRENT REVIEWERS + dashboard access
+     The "Dashboard access" row appears only for reviewers who were
+     approved BEFORE this update (their reviewerAccounts document is
+     missing) — type their email once and click Enable.
+     ================================================================ */
+  function acctFor(reviewerId) {
+    return accts.find((x) => x.reviewerId === reviewerId) || null;
+  }
+  function revCardHTML(r) {
+    const active = !raIsRevoked(r);
+    const badge = '<span class="ra-badge ' + (active ? "active" : "revoked") + '">' + (active ? "Active" : "Revoked") + "</span>";
+    const meta = [];
+    if (r.institution) meta.push('<i class="fas fa-university"></i> ' + esc(r.institution));
+    if (r.country) meta.push('<i class="fas fa-globe-americas"></i> ' + esc(r.country));
+    if (r.promotedAt) meta.push('<i class="fas fa-calendar-alt"></i> Reviewer since ' + esc(fmtDate(r.promotedAt)));
+    const profileLink = "reviewer-profile.html?id=" + encodeURIComponent(r.id);
+    const acct = acctFor(r.id);
+    let acctHTML = "";
+    if (acct) {
+      const on = String(acct.status || "active").toLowerCase() === "active";
+      acctHTML = '<div class="acct-row"><span class="acct-chip' + (on ? "" : " off") + '">' +
+        '<i class="fas fa-' + (on ? "clipboard-check" : "pause-circle") + '"></i> Dashboard: ' + esc(acct.email || "(no email)") +
+        (on ? "" : " (disabled)") + "</span>" +
+        '<button class="btn btn-view acct-off" data-id="' + esc(r.id) + '" data-acct="' + esc(acct.id) + '">' +
+        (on ? '<i class="fas fa-toggle-off"></i> Disable' : '<i class="fas fa-toggle-on"></i> Enable') + "</button></div>";
+    } else {
+      acctHTML = '<div class="acct-row">' +
+        '<input type="email" class="acct-email" data-id="' + esc(r.id) + '" placeholder="reviewer@email.com (for the dashboard)">' +
+        '<button class="btn btn-view acct-on" data-id="' + esc(r.id) + '"><i class="fas fa-unlock-alt"></i> Enable dashboard</button></div>';
+    }
+    return '<div class="user-card" data-id="' + esc(r.id) + '">' +
+        '<div class="user-head">' +
+          '<div class="user-av-init">' + esc(initials(r.fullName)) + "</div>" +
+          '<div><h4 class="user-name">' + esc(r.fullName || "(no name)") + " " + badge + "</h4>" +
+          '<div class="user-mail">Public reviewer profile</div></div>' +
+        "</div>" +
+        (meta.length ? '<p class="user-meta">' + meta.join("<br>") + "</p>" : "") +
+        acctHTML +
+        '<div class="user-foot btn-row">' +
+          '<a class="btn btn-view" href="' + profileLink + '" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Profile</a>' +
+          (active
+            ? '<button class="btn btn-revoke rv-revoke" data-id="' + esc(r.id) + '"><i class="fas fa-eye-slash"></i> Revoke</button>'
+            : '<button class="btn btn-restore rv-restore" data-id="' + esc(r.id) + '"><i class="fas fa-eye"></i> Restore</button>') +
+          '<button class="btn btn-delete rv-delete" data-id="' + esc(r.id) + '"><i class="fas fa-trash-alt"></i> Delete</button>' +
+        "</div>" +
+      "</div>";
+  }
+  function renderReviewers() {
+    const box = document.getElementById("rvList");
+    if (!box) return;
+    const active = revs.filter((r) => !raIsRevoked(r));
+    document.getElementById("rvCount").textContent =
+      active.length + " active reviewer" + (active.length === 1 ? "" : "s") +
+      (revs.length !== active.length ? " \u00b7 " + (revs.length - active.length) + " revoked" : "") +
+      (active.length ? " \u00b7 " + active.filter((r) => { const a = acctFor(r.id); return a && String(a.status || "active").toLowerCase() === "active"; }).length + " with dashboard access" : "");
+    if (!revs.length) {
+      box.innerHTML = '<div class="empty-note" style="grid-column:1/-1;"><i class="fas fa-users-slash"></i> ' +
+        "No approved reviewers yet. Approve an application above \u2014 the public Reviewer Profiles page (reviewers.html) updates instantly.</div>";
+      return;
+    }
+    box.innerHTML = revs.map(revCardHTML).join("");
+    wireReviewers();
+  }
+  function rvNote(html, cls) {
+    const el = document.getElementById("rvNote");
+    if (!el) return;
+    el.innerHTML = html;
+    el.style.color = cls === "ok" ? "#1e7b34" : (cls === "err" ? "#b91c1c" : "");
+  }
+  function wireReviewers() {
+    document.querySelectorAll(".acct-on").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        const r = revs.find((x) => x.id === id);
+        if (!r) return;
+        const input = document.querySelector('.acct-email[data-id="' + id + '"]');
+        const email = String((input && input.value) || "").trim().toLowerCase();
+        if (!validEmail(email)) { alert("Type the reviewer's email address first — the reviewer must log in with exactly this email."); return; }
+        btn.disabled = true;
+        try {
+          await addDoc(collection(db, "reviewerAccounts"), {
+            email: email,
+            fullName: r.fullName || "",
+            reviewerId: id,
+            status: "active",
+            createdAt: Date.now(),
+            createdBy: myEmail
+          });
+          rvNote('<i class="fas fa-unlock-alt"></i> Dashboard access enabled for <b>' + esc(email) + '</b> — they log in on the site with this email and open reviewer-dashboard.html.', "ok");
+          loadAll();
+        } catch (err) {
+          console.error("[ARC reviewer-admin] account enable:", err);
+          btn.disabled = false;
+          alert("Could not enable dashboard access. " + (err && err.message ? err.message : ""));
+        }
+      });
+    });
+    document.querySelectorAll(".acct-off").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const acct = accts.find((x) => x.id === btn.dataset.acct);
+        if (!acct) return;
+        const toActive = String(acct.status || "active").toLowerCase() !== "active";
+        btn.disabled = true;
+        try {
+          await updateDoc(doc(db, "reviewerAccounts", acct.id), {
+            status: toActive ? "active" : "revoked",
+            updatedBy: myEmail, updatedAt: Date.now()
+          });
+          rvNote(toActive ? '<i class="fas fa-unlock-alt"></i> Dashboard access re-enabled for ' + esc(acct.email || "") + "."
+                          : '<i class="fas fa-pause-circle"></i> Dashboard access disabled for ' + esc(acct.email || "") + ".",
+                 toActive ? "ok" : "");
+          loadAll();
+        } catch (err) {
+          console.error("[ARC reviewer-admin] account toggle:", err);
+          btn.disabled = false;
+          alert("Could not change dashboard access. " + (err && err.message ? err.message : ""));
+        }
+      });
+    });
+    document.querySelectorAll(".rv-revoke").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Revoke this reviewer? Their public profile disappears from reviewers.html until you restore it.")) return;
+        btn.disabled = true;
+        try {
+          await updateDoc(doc(db, "reviewers", btn.dataset.id), { status: "revoked", revokedBy: myEmail, revokedAt: Date.now() });
+          const acct = acctFor(btn.dataset.id);
+          if (acct) {
+            try { await updateDoc(doc(db, "reviewerAccounts", acct.id), { status: "revoked", updatedBy: myEmail, updatedAt: Date.now() }); }
+            catch (e2) { console.warn("[ARC reviewer-admin] acct revoke:", e2); }
+          }
+          rvNote('<i class="fas fa-eye-slash"></i> The reviewer was revoked \u2014 their public profile is hidden and dashboard access is paused.');
+          loadAll();
+        } catch (err) {
+          console.error("[ARC reviewer-admin] reviewer revoke:", err);
+          btn.disabled = false;
+          alert("Could not revoke the reviewer. " + (err && err.message ? err.message : ""));
+        }
+      });
+    });
+    document.querySelectorAll(".rv-restore").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          await updateDoc(doc(db, "reviewers", btn.dataset.id), { status: "active", restoredBy: myEmail, restoredAt: Date.now() });
+          const acct = acctFor(btn.dataset.id);
+          if (acct) {
+            try { await updateDoc(doc(db, "reviewerAccounts", acct.id), { status: "active", updatedBy: myEmail, updatedAt: Date.now() }); }
+            catch (e2) { console.warn("[ARC reviewer-admin] acct restore:", e2); }
+          }
+          rvNote('<i class="fas fa-eye"></i> The reviewer was restored \u2014 their public profile is visible again.', "ok");
+          loadAll();
+        } catch (err) {
+          console.error("[ARC reviewer-admin] reviewer restore:", err);
+          btn.disabled = false;
+          alert("Could not restore the reviewer. " + (err && err.message ? err.message : ""));
+        }
+      });
+    });
+    document.querySelectorAll(".rv-delete").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete this reviewer profile permanently? The application (if any) stays on record.")) return;
+        btn.disabled = true;
+        try {
+          await deleteDoc(doc(db, "reviewers", btn.dataset.id));
+          const acct = acctFor(btn.dataset.id);
+          if (acct) {
+            try { await deleteDoc(doc(db, "reviewerAccounts", acct.id)); } catch (e2) { console.warn("[ARC reviewer-admin] acct delete:", e2); }
+          }
+          rvNote("The reviewer profile was deleted.");
+          loadAll();
+        } catch (err) {
+          console.error("[ARC reviewer-admin] reviewer delete:", err);
+          btn.disabled = false;
+          alert("Could not delete the reviewer profile. " + (err && err.message ? err.message : ""));
+        }
+      });
+    });
+  }
+
+  /* ================================================================
+     SEND AN ARTICLE FOR REVIEW (reviewAssignments) + inbox
+     ================================================================ */
+  /* ---- RVADMIN-BEGIN (pure helpers — mirrored in the test harness) ---- */
+  function asgIsOpen(a) { return String((a && a.status) || "assigned") === "assigned"; }
+  function asgIsCompleted(a) { return String((a && a.status) || "") === "completed"; }
+  function asgIsApplied(a) { return String((a && a.status) || "") === "applied"; }
+  function asgValidate(reviewEmail, submissionId, reviewerId) {
+    if (!reviewerId) return "Choose a reviewer first.";
+    if (!validEmail(reviewEmail)) return "Enter the reviewer's email address (a valid one) — the notification goes there.";
+    if (!submissionId) return "Choose which article (submission) should be reviewed.";
+    return null;
+  }
+  function ratingStars(n) {
+    const v = Math.max(0, Math.min(5, Number(n) || 0));
+    return "\u2605".repeat(v) + "\u2606".repeat(5 - v);
+  }
+  function asgEmailParams(asg, dashLink) {
+    const title = asg.submissionTitle || "an article";
+    const message = "Dear " + (asg.reviewerName || "reviewer") + ",\n\n" +
+      "The editorial board of ARC Journals invites you to review the following article:\n\n" +
+      "Title: " + title + "\n" +
+      (asg.submissionAuthor ? "Author: " + asg.submissionAuthor + "\n" : "") +
+      "Assigned: " + fmtDate(asg.assignedAt) + "\n" +
+      (asg.note ? "Message from the editor: " + asg.note + "\n" : "") +
+      "\nOpen your Reviewer Dashboard to read the article and submit your review:\n" + (dashLink || "(open reviewer-dashboard.html on the site)") + "\n\n" +
+      "Log in with this email address if you are not signed in yet.\n\n" +
+      "Thank you for supporting quality research publishing.\n\n\u2014 ARC Journals Editorial Board";
+    return {
+      to_email: asg.reviewerEmail || "", email: asg.reviewerEmail || "", recipient: asg.reviewerEmail || "",
+      from_name: "ARC Journals Editorial Board",
+      full_name: asg.reviewerName || "Reviewer", name: asg.reviewerName || "Reviewer", user_name: asg.reviewerName || "Reviewer",
+      subject: "Review request: " + title,
+      decision: "review-request",
+      profile_link: dashLink || "",
+      message: message
+    };
+  }
+  function appliedEmailParams(asg, rw) {
+    const title = (asg && asg.submissionTitle) || (rw && rw.submissionTitle) || "your assigned article";
+    const message = "Dear " + ((asg && asg.reviewerName) || (rw && rw.reviewerName) || "reviewer") + ",\n\n" +
+      "Thank you for your review of \"" + title + "\".\n\n" +
+      "The editorial board has applied your corrections. The author has been asked to upload a corrected version of the article.\n\n" +
+      "Your contribution is recorded on your Reviewer Dashboard and counts toward your Certificate of Appreciation.\n\n" +
+      "\u2014 ARC Journals Editorial Board";
+    return {
+      to_email: (asg && asg.reviewerEmail) || (rw && rw.reviewerEmail) || "",
+      email: (asg && asg.reviewerEmail) || (rw && rw.reviewerEmail) || "",
+      recipient: (asg && asg.reviewerEmail) || (rw && rw.reviewerEmail) || "",
+      from_name: "ARC Journals Editorial Board",
+      full_name: (asg && asg.reviewerName) || "Reviewer", name: (asg && asg.reviewerName) || "Reviewer", user_name: (asg && asg.reviewerName) || "Reviewer",
+      subject: "Your review was applied: " + title,
+      decision: "correction-applied",
+      profile_link: "",
+      message: message
+    };
+  }
+  /* ---- RVADMIN-END ---- */
+
+  function asNoteLine(html, cls) {
+    const el = document.getElementById("asNoteLine");
+    if (!el) return;
+    el.innerHTML = html;
+    el.style.color = cls === "ok" ? "#1e7b34" : (cls === "err" ? "#b91c1c" : "");
+  }
+
+  function subById(id) { return subs.find((s) => s.id === id) || null; }
+  function reviewForAssignment(asgId) { return reviews.find((rw) => rw.assignmentId === asgId) || null; }
+
+  function renderAssignPanel() {
+    const rSel = document.getElementById("asReviewer");
+    const sSel = document.getElementById("asSubmission");
+    if (!rSel || !sSel) return;
+    const activeRevs = revs.filter((r) => !raIsRevoked(r));
+    const curR = rSel.value, curS = sSel.value;
+    rSel.innerHTML = '<option value="">Choose an active reviewer...</option>' +
+      activeRevs.map((r) => '<option value="' + esc(r.id) + '">' + esc(r.fullName || "(no name)") +
+        (r.institution ? " \u2014 " + esc(r.institution) : "") + "</option>").join("");
+    sSel.innerHTML = '<option value="">Choose a submission...</option>' +
+      subs.map((s) => '<option value="' + esc(s.id) + '">' + esc((s.title || "(untitled)") +
+        (s.fullName ? " \u2014 " + s.fullName : "") +
+        (tsNum(s.submittedAt) ? " (" + fmtDate(s.submittedAt) + ")" : "")) + "</option>").join("");
+    if (curR && activeRevs.some((r) => r.id === curR)) rSel.value = curR;
+    if (curS && subs.some((s) => s.id === curS)) sSel.value = curS;
+  }
+
+  function asgCardHTML(a) {
+    const st = asgIsApplied(a) ? "applied" : asgIsCompleted(a) ? "completed" : "assigned";
+    const badge = '<span class="asg-badge ' + st + '">' + (st === "assigned" ? "Awaiting review" : st === "completed" ? "Review received" : "Correction applied") + "</span>";
+    const sub = subById(a.submissionId);
+    const fileUrl = (sub && sub.fileUrl) || "";
+    const meta = [];
+    meta.push('<i class="fas fa-user-edit"></i> Reviewer: <b>' + esc(a.reviewerName || "(no name)") + "</b>" +
+      (a.reviewerEmail ? " \u00b7 " + esc(a.reviewerEmail) : ""));
+    if (a.submissionAuthor) meta.push('<i class="fas fa-pen-nib"></i> Author: ' + esc(a.submissionAuthor));
+    if (a.assignedBy) meta.push('<i class="fas fa-user-tie"></i> Assigned by ' + esc(a.assignedBy));
+    if (a.assignedAt) meta.push('<i class="fas fa-calendar-alt"></i> Assigned ' + esc(fmtDateTime(a.assignedAt)));
+    if (a.completedAt) meta.push('<i class="fas fa-check"></i> Review submitted ' + esc(fmtDateTime(a.completedAt)));
+    if (a.appliedAt) meta.push('<i class="fas fa-flag-checkered"></i> Applied ' + esc(fmtDateTime(a.appliedAt)));
+    const rw = reviewForAssignment(a.id);
+    const rwHTML = rw
+      ? '<div class="rw-box">' +
+          '<div class="rw-head">' +
+            '<span class="rw-rec ' + esc(String(rw.recommendation || "minor-revision")) + '">' + esc(String(rw.recommendation || "minor-revision").replace("-", " ")) + "</span>" +
+            '<span class="rw-stars">' + esc(ratingStars(rw.rating)) + "</span>" +
+            (rw.submittedAt ? '<span style="margin-left:auto;font-size:.72rem;color:#8a92a1;">' + esc(fmtDateTime(rw.submittedAt)) + "</span>" : "") +
+            (rw.applied ? '<span class="ra-badge active">Applied</span>' : "") +
+          "</div>" +
+          '<div class="rw-comments">' + esc(rw.comments || "(no comments)") + "</div>" +
+        "</div>"
+      : "";
+    const noteHTML = a.note ? '<div class="asg-note"><b>Note to the reviewer:</b> ' + esc(a.note) + "</div>" : "";
+    return '<div class="user-card asg-card" data-id="' + esc(a.id) + '">' +
+        '<div class="user-head">' +
+          '<div class="user-av-init"><i class="fas fa-file-alt"></i></div>' +
+          '<div><h4 class="user-name">' + esc(a.submissionTitle || "(untitled submission)") + " " + badge + "</h4>" +
+          '<div class="user-mail">' + esc(a.submissionId || "") + "</div></div>" +
+        "</div>" +
+        '<p class="user-meta">' + meta.join("<br>") + "</p>" +
+        noteHTML + rwHTML +
+        '<div class="user-foot btn-row">' +
+          (fileUrl ? '<a class="btn btn-view" href="' + esc(fileUrl) + '" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Open article file</a>' : "") +
+          (st === "completed"
+            ? '<button class="btn btn-approve asg-apply" data-id="' + esc(a.id) + '"><i class="fas fa-flag-checkered"></i> Mark correction applied &amp; notify reviewer</button>'
+            : "") +
+          '<button class="btn btn-delete asg-delete" data-id="' + esc(a.id) + '"><i class="fas fa-trash-alt"></i> Delete</button>' +
+        "</div>" +
+      "</div>";
+  }
+  function renderAssigns() {
+    const box = document.getElementById("asgList");
+    if (!box) return;
+    const open = assigns.filter(asgIsOpen);
+    const done = assigns.filter((a) => asgIsCompleted(a));
+    const applied = assigns.filter(asgIsApplied);
+    const countEl = document.getElementById("asCount");
+    if (countEl) countEl.textContent = open.length + " awaiting review \u00b7 " + done.length + " review" + (done.length === 1 ? "" : "s") +
+      " received \u00b7 " + applied.length + " applied" + (assigns.length ? " \u00b7 " + assigns.length + " total" : "");
+    if (!assigns.length) {
+      box.innerHTML = '<div class="empty-note"><i class="fas fa-inbox"></i> No review assignments yet.<br>' +
+        "Use the panel above to send an article to a reviewer \u2014 it appears here and in the reviewer's dashboard instantly.</div>";
+    } else {
+      let html = "";
+      if (open.length) html += open.map(asgCardHTML).join("");
+      if (done.length) html += done.map(asgCardHTML).join("");
+      if (applied.length) html += applied.map(asgCardHTML).join("");
+      box.innerHTML = html;
+    }
+    wireAssigns();
+  }
+  function wireAssigns() {
+    document.querySelectorAll(".asg-apply").forEach((btn) => {
+      btn.addEventListener("click", () => asgMarkApplied(btn.dataset.id));
+    });
+    document.querySelectorAll(".asg-delete").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete this review assignment? The submitted review (if any) stays on record.")) return;
+        btn.disabled = true;
+        try {
+          await deleteDoc(doc(db, "reviewAssignments", btn.dataset.id));
+          asNoteLine("The assignment was deleted.");
+          loadAll();
+        } catch (err) {
+          console.error("[ARC reviewer-admin] assignment delete:", err);
+          btn.disabled = false;
+          alert("Could not delete the assignment. " + (err && err.message ? err.message : ""));
+        }
+      });
+    });
+  }
+  async function asgMarkApplied(id) {
+    const a = assigns.find((x) => x.id === id);
+    if (!a) return;
+    if (!confirm("Mark the corrections from this review as applied? The reviewer will be thanked by email.")) return;
+    const btn = document.querySelector('.asg-apply[data-id="' + id + '"]');
+    const oldBtn = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving...'; }
+    try {
+      await updateDoc(doc(db, "reviewAssignments", id), { status: "applied", appliedAt: Date.now() });
+      const rw = reviewForAssignment(id);
+      if (rw) {
+        try {
+          await updateDoc(doc(db, "reviewerReviews", rw.id), { applied: true, appliedBy: myEmail, appliedAt: Date.now() });
+        } catch (e2) { console.warn("[ARC reviewer-admin] review applied-mark:", e2); }
+      }
+      const mail = await sendTplEmail("user", appliedEmailParams(a, rw));
+      asNoteLine('<i class="fas fa-flag-checkered"></i> <b>Correction applied</b>' +
+        (mail.ok ? " \u00b7 thank-you email sent to " + esc(a.reviewerEmail || "") + "."
+          : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ")."
+          : " \u00b7 the email could not be sent (" + esc(mail.why) + ")."), "ok");
+      loadAll();
+    } catch (err) {
+      console.error("[ARC reviewer-admin] mark applied:", err);
+      if (btn) { btn.disabled = false; btn.innerHTML = oldBtn; }
+      alert("Could not mark the correction as applied. " + (err && err.message ? err.message : ""));
+    }
+  }
+
+  async function asgAssign() {
+    const rSel = document.getElementById("asReviewer");
+    const sSel = document.getElementById("asSubmission");
+    const emailEl = document.getElementById("asEmail");
+    const noteEl = document.getElementById("asNote");
+    const btn = document.getElementById("asBtn");
+    const reviewerId = rSel ? rSel.value : "";
+    const submissionId = sSel ? sSel.value : "";
+    const reviewEmail = String((emailEl && emailEl.value) || "").trim().toLowerCase();
+    const noteVal = String((noteEl && noteEl.value) || "").trim();
+    const vErr = asgValidate(reviewEmail, submissionId, reviewerId);
+    if (vErr) { asNoteLine('<i class="fas fa-exclamation-circle"></i> ' + esc(vErr), "err"); return; }
+    const r = revs.find((x) => x.id === reviewerId);
+    const s = subById(submissionId);
+    if (!r) { asNoteLine('<i class="fas fa-exclamation-circle"></i> The selected reviewer no longer exists.', "err"); return; }
+    if (!s) { asNoteLine('<i class="fas fa-exclamation-circle"></i> The selected submission no longer exists.', "err"); return; }
+    const oldBtn = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Assigning...';
+    try {
+      const asg = {
+        submissionId: s.id,
+        submissionTitle: s.title || "(untitled submission)",
+        submissionAuthor: s.fullName || "",
+        reviewerId: r.id,
+        reviewerName: r.fullName || "",
+        reviewerEmail: reviewEmail,
+        note: noteVal,
+        status: "assigned",
+        assignedBy: myEmail,
+        assignedAt: Date.now()
+      };
+      await addDoc(collection(db, "reviewAssignments"), asg);
+      const dashLink = new URL("reviewer-dashboard.html", location.href).href;
+      const mail = await sendTplEmail("user", asgEmailParams(asg, dashLink));
+      asNoteLine('<i class="fas fa-paper-plane"></i> <b>Assigned to ' + esc(asg.reviewerName || "reviewer") + '</b>' +
+        (mail.ok ? " \u00b7 notification email sent to " + esc(reviewEmail) + "."
+          : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ") \u2014 set Template-2 above or in email-config.js."
+          : " \u00b7 the email could not be sent (" + esc(mail.why) + ").") +
+        ' The article now waits in their Reviewer Dashboard.', "ok");
+      if (noteEl) noteEl.value = "";
+      loadAll();
+    } catch (err) {
+      console.error("[ARC reviewer-admin] assign:", err);
+      let msg = err && err.message ? err.message : String(err);
+      if (/permission|PERMISSION|unauthorized/i.test(msg)) {
+        msg = "Firestore refused to save the assignment (Security Rules). Publish the updated rules from firestore-rules.txt. Details: " + msg;
+      }
+      asNoteLine('<i class="fas fa-times-circle"></i> ' + esc(msg), "err");
+      btn.disabled = false;
+      btn.innerHTML = oldBtn;
+      return;
+    }
+    btn.disabled = false;
+    btn.innerHTML = oldBtn;
+  }
+
+  /* ---------------- email template boxes ---------------- */
+  function tplUpdateUI() {
+    const aInput = document.getElementById("tplAdminId");
+    const aHint = document.getElementById("tplAdminHint");
+    const uInput = document.getElementById("tplUserId");
+    const uHint = document.getElementById("tplUserHint");
+    const curA = adminTplId(), curU = userTplId();
+    if (aInput && document.activeElement !== aInput) aInput.value = curA;
+    if (uInput && document.activeElement !== uInput) uInput.value = curU;
+    if (aHint) {
+      aHint.className = "rf-tpl-hint" + (curA ? " ok" : "");
+      aHint.innerHTML = curA
+        ? '<i class="fas fa-check-circle"></i> Saved. Used by reviewer.html (new-application alert) and reviewer-dashboard.html (review-submitted alert).'
+        : "Not set \u2014 admin alert emails are skipped. Used for: new reviewer application, review submitted by a reviewer.";
+    }
+    if (uHint) {
+      uHint.className = "rf-tpl-hint" + (curU ? " ok" : "");
+      uHint.innerHTML = curU
+        ? '<i class="fas fa-check-circle"></i> Saved. Used for: approve / reject reply, review request, correction applied, revoke / restore.'
+        : "Not set \u2014 reviewer emails are skipped. Used for: approve / reject reply, review request, correction applied.";
+    }
+  }
+  document.getElementById("tplAdminSave").addEventListener("click", () => {
+    const v = (document.getElementById("tplAdminId").value || "").trim();
+    try { if (v) localStorage.setItem("arcTplAdminId", v); else localStorage.removeItem("arcTplAdminId"); } catch (e) {}
+    tplUpdateUI();
+  });
+  document.getElementById("tplUserSave").addEventListener("click", () => {
+    const v = (document.getElementById("tplUserId").value || "").trim();
+    try { if (v) localStorage.setItem("arcTplUserId", v); else localStorage.removeItem("arcTplUserId"); } catch (e) {}
+    tplUpdateUI();
+  });
+  document.getElementById("tplAdminId").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("tplAdminSave").click(); }
+  });
+  document.getElementById("tplUserId").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("tplUserSave").click(); }
+  });
+  tplUpdateUI();
+
+  /* ---------------- wire-up ---------------- */
+  document.getElementById("asBtn").addEventListener("click", asgAssign);
+  document.getElementById("asReviewer").addEventListener("change", () => {
+    const acct = acctFor(document.getElementById("asReviewer").value);
+    const emailEl = document.getElementById("asEmail");
+    if (acct && emailEl && !emailEl.value) emailEl.value = acct.email || "";
+  });
+</script>
+</body>
+</html>

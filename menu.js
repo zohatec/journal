@@ -1,38 +1,16 @@
 // menu.js - Dynamic menu with Donate dropdown (click toggles on all devices, hover works on desktop)
 // v3 — admins get a shield icon in the top bar and the button opens the admin dashboard (see ADMIN_EMAILS + initAccountButton below).
-// v4 — সাব-ডোমেইন সাপোর্ট (Task 46): hostname দেখে মেনু-লিংক সঠিক ডোমেইনে যায়।
-// v5 — চূড়ান্ত সিদ্ধান্ত (Task 46b): reviewer পেজগুলো মূল জার্নাল সাইটেই
-//      থাকবে — মেনুতে "Apply as Reviewer" এখন এই সাইটের reviewer.html-এই
-//      যায় (relative লিংক)। ভবিষ্যতে কখনো reviewer সাব-ডোমেইনে সাইট তুললেও
-//      একই ফাইল কাজ করবে: ওখানে hostname দেখে অ্যাপ্লাই-পেজ=index.html আর
-//      Home/Journals ইত্যাদি মূল সাইটের অ্যাবসোলিউট লিংক হয়ে যাবে।
+// v5 — reviewer pages live on the main journal site (reviewer.html, reviewers.html — relative links).
+// v6 — Task 47:
+//   • "Reviewer Profiles" REMOVED from the menu — it is now linked from the
+//     Apply as Reviewer page (reviewer.html) and the footer instead, so the
+//     menu stays short enough for every device.
+//   • An approved reviewer who logs in gets their own top-bar button that
+//     opens the Reviewer Dashboard (reviewer-dashboard.html).
+//   • On mobile the menu closes itself after a link is tapped.
 (function() {
-  /* ============================================================
-     v5 — REVIEWER MENU CONFIG (Task 46b)
-     ------------------------------------------------------------
-     • reviewer পেজগুলো মূল সাইটেই থাকে — Apply as Reviewer →
-       reviewer.html, Reviewer Profiles → reviewers.html (relative)
-     • SITE_BASE      = মূল জার্নাল সাইটের ঠিকানা (Home, Articles,
-       Journals, Submit, Donate, login, profile ইত্যাদি পেজ এখানেই)
-     • REVIEWER_HOST  = শুধু তখনই দরকার যদি এই ফাইলটা কখনো reviewer
-       সাব-ডোমেইনে ডিপ্লয় করা হয় — তখন বর্তমান hostname-এর সাথে মিলিয়ে
-       ব্রাউজার বুঝবে reviewer সাইটে আছে, আর মূল-সাইটের মেনু লিংকগুলো
-       অ্যাবসোলিউট URL (SITE_BASE) হয়ে যাবে। মূল সাইটে চললে সব relative।
-     ============================================================ */
-  var SITE_BASE = "https://journal.anweshon.com";
-  var REVIEWER_HOST = "reviewer.anweshon.com";
-  var IS_REVIEWER_SITE = (location.hostname || "").toLowerCase() === REVIEWER_HOST;
 
-  /* মূল-সাইটের পেজের লিংক: reviewer সাইটে চললে অ্যাবসোলিউট, নাহলে relative */
-  function siteLink(page) {
-    return IS_REVIEWER_SITE ? SITE_BASE + "/" + page : page;
-  }
-  /* অ্যাপ্লাই-পেজের নাম: মূল সাইটে reviewer.html,
-     reviewer সাব-ডোমেইনে (ভবিষ্যতে হলে) index.html */
-  function revApplyPage() {
-    return IS_REVIEWER_SITE ? "index.html" : "reviewer.html";
-  }
-    // ===== ফেভিকন: menu.js সব পেজে লোড হয়, তাই এক জায়গায় দিলেই সব পেজে সেট হয়ে যাবে =====
+  // ===== ফেভিকন: menu.js সব পেজে লোড হয়, তাই এক জায়গায় দিলেই সব পেজে সেট হয়ে যাবে =====
   (function () {
     if (document.querySelector("link[rel='icon']")) return;
     var link = document.createElement('link');
@@ -41,27 +19,27 @@
     link.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a2540'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='24' font-weight='bold' fill='%23ebc7b5' text-anchor='middle'%3EARC%3C/text%3E%3C/svg%3E";
     document.head.appendChild(link);
   })();
+
   function getMenuHTML() {
     return `
-      <a href="${siteLink('index.html')}">Home</a>
-      <a href="${siteLink('articles.html')}">Articles</a>
-      <a href="${siteLink('journals.html')}">Journals</a>
-      <a href="${siteLink('archive.html')}">Archive</a>
-      <a href="${siteLink('books.html')}">Books</a>
-      <a href="${siteLink('news.html')}">News</a>
-      <a href="${siteLink('about.html')}">About</a>
-      <a href="${siteLink('services.html')}">Services</a>
-      <a href="${siteLink('submit.html')}">Submit</a>
-      <a href="${revApplyPage()}">Apply as Reviewer</a>
-      <a href="reviewers.html">Reviewer Profiles</a>
+      <a href="index.html">Home</a>
+      <a href="articles.html">Articles</a>
+      <a href="journals.html">Journals</a>
+      <a href="archive.html">Archive</a>
+      <a href="books.html">Books</a>
+      <a href="news.html">News</a>
+      <a href="about.html">About</a>
+      <a href="services.html">Services</a>
+      <a href="submit.html">Submit</a>
+      <a href="reviewer.html">Apply as Reviewer</a>
       <div class="dropdown" id="donateDropdownContainer">
         <a href="javascript:void(0);" class="dropbtn" id="donateBtn">Donate <i class="fas fa-chevron-down"></i></a>
         <div class="dropdown-content" id="donateDropdown">
-          <a href="${siteLink('donate-one-time.html')}"><i class="fas fa-hand-holding-usd"></i> One-time Donation</a>
-          <a href="${siteLink('donate-monthly.html')}"><i class="fas fa-calendar-check"></i> Monthly Donation</a>
-          <a href="${siteLink('donate-research.html')}"><i class="fas fa-flask"></i> Research Grant Support</a>
-          <a href="${siteLink('donate-openaccess.html')}"><i class="fas fa-unlock-alt"></i> Open Access Fund</a>
-          <a href="${siteLink('sponsor-article.html')}"><i class="fas fa-star"></i> Sponsor an Article</a>
+          <a href="donate-one-time.html"><i class="fas fa-hand-holding-usd"></i> One-time Donation</a>
+          <a href="donate-monthly.html"><i class="fas fa-calendar-check"></i> Monthly Donation</a>
+          <a href="donate-research.html"><i class="fas fa-flask"></i> Research Grant Support</a>
+          <a href="donate-openaccess.html"><i class="fas fa-unlock-alt"></i> Open Access Fund</a>
+          <a href="sponsor-article.html"><i class="fas fa-star"></i> Sponsor an Article</a>
         </div>
       </div>
     `;
@@ -72,6 +50,7 @@
     if (navLinks) {
       navLinks.innerHTML = getMenuHTML();
       attachDropdownToggle();
+      attachMobileClose();
     }
   }
 
@@ -106,7 +85,25 @@
     });
   }
 
-  // Active menu highlight (v4: অ্যাবসোলিউট URL থাকলেও pathname-এর শেষ অংশ মিলিয়ে কাজ করে)
+  /* v6 — মোবাইলে হ্যামবার্গার-মেনু খোলা থাকা অবস্থায় কোনো লিংকে ট্যাপ করলে
+     মেনুটা নিজে থেকেই বন্ধ হয়ে যায় (আর আইকনটা আবার ☰ হয়ে যায়)।
+     script.js টগল-বাটনটা চালায়, এই বন্ধ-করার কাজটা মেনু-তৈরির পরেই বসানো। */
+  function attachMobileClose() {
+    const nav = document.getElementById('navLinks');
+    if (!nav) return;
+    nav.addEventListener('click', function (e) {
+      const a = e.target && e.target.closest ? e.target.closest('a') : null;
+      if (!a) return;
+      if (nav.classList.contains('show')) {
+        nav.classList.remove('show');
+        const t = document.getElementById('menuToggle');
+        const i = t ? t.querySelector('i') : null;
+        if (i) { i.classList.remove('fa-times'); i.classList.add('fa-bars'); }
+      }
+    });
+  }
+
+  // Active menu highlight (pathname-এর শেষ অংশ মিলিয়ে কাজ করে)
   function setActiveMenuItem() {
     const currentPage = window.location.pathname.split('/').pop() || 'index.html';
     const links = document.querySelectorAll('#navLinks a');
@@ -128,6 +125,8 @@
        • লগআউট অবস্থায় → "Log In" → login.html?next=<এই পেজ> (লগইন করে
          স্বয়ংক্রিয়ভাবে এই পেজেই ফিরে আসবে)
        • লগইন অবস্থায়  → ব্যবহারকারীর নাম → profile.html
+       • অ্যাডমিন (v3) → shield icon → admin.html
+       • অনুমোদিত রিভিউয়ার (v6) → clipboard icon → reviewer-dashboard.html
      admin-login.html এখন শুধু অ্যাডমিনদের জন্য — ওই পেজ নিজেই যাচাই
      করে, তাই এই বাটন কখনো ওখানে পাঠায় না।
      Firebase লোড ব্যর্থ হলে বাটন login.html-এই থাকে — কখনো ভাঙা
@@ -135,8 +134,8 @@
      ============================================================ */
   /* ============================================================
      v3 — ADMIN ACCOUNTS
-     Keep in sync with admin-login.html, admin.html, login.html,
-     profile.html and the Firestore rules (firestore-rules.txt).
+     Keep in sync with admin-login.html, admin.html, reviewer-admin.html,
+     login.html, profile.html and the Firestore rules (firestore-rules.txt).
      ============================================================ */
   var ADMIN_EMAILS = ["ssbcpoint@gmail.com", "zulfiquarcyberlaw@gmail.com"];
   function isAdminEmail(e) {
@@ -155,8 +154,6 @@
       });
     }
     function loginHref() {
-      /* v4: reviewer সাব-ডোমেইনে login.html নেই — লগইন সবসময় মূল সাইটেই হয় */
-      if (IS_REVIEWER_SITE) return SITE_BASE + '/login.html';
       if (page === 'login.html') return 'login.html';
       return 'login.html?next=' + encodeURIComponent(page || 'index.html');
     }
@@ -175,7 +172,7 @@
 
     function paintLoggedIn(name) {
       link.innerHTML = '<i class="fas fa-user-circle"></i> ' + escVal(shortName(name));
-      link.href = siteLink('profile.html');
+      link.href = 'profile.html';
       link.title = 'Go to your profile';
     }
 
@@ -184,6 +181,14 @@
       link.innerHTML = '<i class="fas fa-user-shield"></i> ' + escVal(shortName(name));
       link.href = 'admin.html';
       link.title = 'Open the admin dashboard';
+    }
+
+    /* v6: an approved reviewer's button — clipboard icon, opens the
+       reviewer dashboard (reviewer-dashboard.html) */
+    function paintReviewer(name) {
+      link.innerHTML = '<i class="fas fa-clipboard-check"></i> ' + escVal(shortName(name));
+      link.href = 'reviewer-dashboard.html';
+      link.title = 'Open your reviewer dashboard';
     }
 
     /* ডিফল্ট স্টেট (Firebase চেক হওয়ার আগেই): লগআউট */
@@ -207,6 +212,29 @@
       var auth = mods[1].getAuth(app);
       var db = mods[2].getFirestore(app);
 
+      /* v6 — সাইন-ইন করা ব্যক্তি কোনো অনুমোদিত (active) রিভিউয়ার কি না:
+         reviewerAccounts কালেকশনে তার ইমেইল আছে কি না দেখা হয়।
+         নিয়ম অনুযায়ী একজন ব্যবহারকারী শুধু নিজের ডকুমেন্টটাই পড়তে
+         পারে; কোয়েরি ব্যর্থ হলে (যেমন নতুন rules এখনো publish হয়নি)
+         সাধারণ profile.html-এই ফিরে যাওয়া হয় — কিছুই ভাঙে না। */
+      function paintReviewerCheck(user, name) {
+        var email = String(user.email || "").trim().toLowerCase();
+        if (!email) { paintLoggedIn(name); return; }
+        try {
+          mods[2].getDocs(
+            mods[2].query(mods[2].collection(db, 'reviewerAccounts'),
+                          mods[2].where('email', '==', email))
+          ).then(function (snap) {
+            var active = false;
+            snap.forEach(function (d) {
+              var v = d.data() || {};
+              if (String(v.status || 'active').toLowerCase() === 'active') active = true;
+            });
+            if (active) paintReviewer(name); else paintLoggedIn(name);
+          }).catch(function () { paintLoggedIn(name); });
+        } catch (e) { paintLoggedIn(name); }
+      }
+
       mods[1].onAuthStateChanged(auth, function (user) {
         if (!user) { paintLoggedOut(); return; }
         var admin = isAdminEmail(user.email);
@@ -215,7 +243,10 @@
         mods[2].getDoc(mods[2].doc(db, 'users', user.uid)).then(function (snap) {
           if (snap.exists() && snap.data() && snap.data().fullName) name = snap.data().fullName;
         }).catch(function () { /* rules বা নেটওয়ার্ক — auth-এর নামই যথেষ্ট */ })
-          .finally(function () { if (admin) { paintAdmin(name); } else { paintLoggedIn(name); } });
+          .finally(function () {
+            if (admin) { paintAdmin(name); return; }
+            paintReviewerCheck(user, name);
+          });
       });
     }).catch(function (err) {
       console.warn('[ARC menu] Firebase unavailable — the Log In button keeps its default state:', err);
