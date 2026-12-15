@@ -30,6 +30,6 @@ window.ARC_EMAIL = {
   serviceId: "service_2d8znb7",          // আপনার EmailJS Service ID (আগে থেকেই আছে)
   publicKey: "ttN27BmvjDkBRaCDP",        // EmailJS Public Key (আগে থেকেই আছে)
 
-  adminTemplateId: "",                   // ← এখানে টেমপ্লেট-১ এর আইডি বসান
-  userTemplateId: ""                     // ← এখানে টেমপ্লেট-২ এর আইডি বসান
+  adminTemplateId: "template_2l9t2j8",                   // ← এখানে টেমপ্লেট-১ এর আইডি বসান
+  userTemplateId: "template_oy7ynfj"                     // ← এখানে টেমপ্লেট-২ এর আইডি বসান
 };
