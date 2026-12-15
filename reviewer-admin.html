@@ -92,22 +92,6 @@
     background: #eefaf0; border: 1px solid #bfe5c8; border-radius: 12px; padding: 2px 9px; word-break: break-all; }
   .acct-chip.off { color: #b7791f; background: #fdf6e7; border-color: #ecd9ad; }
 
-  /* ---- email template boxes (Task 47: two templates) ---- */
-  .tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; margin-bottom: .4rem; }
-  @media (max-width: 760px) { .tpl-grid { grid-template-columns: 1fr; } }
-  .rf-tplrow { background: #fff8ea; border: 1px solid #eedcab; border-radius: 9px; padding: .7rem .8rem .8rem;
-    font-size: .78rem; color: #55607a; }
-  .rf-tpl-head { font-weight: 700; color: #7a5c14; display: flex; align-items: center; gap: .4rem; margin-bottom: .45rem; }
-  .rf-tplrow input { display: block; width: 100%; box-sizing: border-box; font: inherit; font-family: inherit; font-size: .8rem;
-    color: #1f3d7a; padding: .45rem .55rem; border: 1px solid #d9c896; border-radius: 6px; background: #fff; margin-bottom: .45rem; }
-  .rf-tplrow input:focus { outline: 2px solid #e8c56a; border-color: #c9a94e; }
-  .rf-tpl-save { display: block; width: 100%; font: inherit; font-family: inherit; font-size: .78rem; font-weight: 700; color: #fff;
-    background: #b98a1e; border: 0; border-radius: 6px; padding: .45rem .5rem; cursor: pointer; margin-bottom: .5rem; }
-  .rf-tpl-save:hover { background: #a1761a; }
-  .rf-tpl-hint { line-height: 1.55; color: #6b5a2c; }
-  .rf-tpl-hint.ok { color: #1e6b3a; }
-  .rf-tpl-hint code { background: #fff; border: 1px solid #e3d5a8; border-radius: 4px; padding: 0 .25rem; font-size: .72rem; word-break: break-all; }
-
   /* ---- assign panel ---- */
   .assign-panel { background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: 1.1rem 1.2rem;
     box-shadow: 0 2px 10px rgba(20,30,60,.05); margin-bottom: 1rem; }
@@ -203,26 +187,9 @@
     <div class="stat-card pd"><b id="stAwaitApply">–</b><span>Awaiting Apply</span></div>
   </div>
 
-  <!-- ===== email templates (Task 47 — two boxes) ===== -->
-  <div class="sec-head">
-    <h3><i class="fas fa-envelope-open-text"></i> Email Templates (EmailJS)</h3>
-  </div>
-  <div class="tpl-grid">
-    <div class="rf-tplrow">
-      <div class="rf-tpl-head"><i class="fas fa-bell"></i> Template-1 — Admin alert (to the editors)</div>
-      <input type="text" id="tplAdminId" placeholder="Paste Template-1 ID, e.g. template_a1b2c3d" spellcheck="false" autocomplete="off">
-      <button class="rf-tpl-save" id="tplAdminSave" type="button"><i class="fas fa-save"></i> Save admin template ID</button>
-      <div class="rf-tpl-hint" id="tplAdminHint"></div>
-    </div>
-    <div class="rf-tplrow">
-      <div class="rf-tpl-head"><i class="fas fa-user-envelope"></i> Template-2 — Reviewer notification (to applicants/reviewers)</div>
-      <input type="text" id="tplUserId" placeholder="Paste Template-2 ID, e.g. template_x9y8z7w" spellcheck="false" autocomplete="off">
-      <button class="rf-tpl-save" id="tplUserSave" type="button"><i class="fas fa-save"></i> Save reviewer template ID</button>
-      <div class="rf-tpl-hint" id="tplUserHint"></div>
-    </div>
-  </div>
-  <p class="count-note">Simplest: put both IDs once in <b>email-config.js</b> (works on every device, including reviewer-dashboard.html).
-    These boxes override that file in <i>this</i> browser only.</p>
+  <!-- ===== email templates (Task 47) — no on-page boxes: both template IDs
+        live in email-config.js, which every page (reviewer.html,
+        reviewer-dashboard.html, reviewer-admin.html) reads directly. ===== -->
 
   <!-- ===== reviewer applications ===== -->
   <div class="sec-head">
@@ -1129,45 +1096,12 @@
     btn.innerHTML = oldBtn;
   }
 
-  /* ---------------- email template boxes ---------------- */
-  function tplUpdateUI() {
-    const aInput = document.getElementById("tplAdminId");
-    const aHint = document.getElementById("tplAdminHint");
-    const uInput = document.getElementById("tplUserId");
-    const uHint = document.getElementById("tplUserHint");
-    const curA = adminTplId(), curU = userTplId();
-    if (aInput && document.activeElement !== aInput) aInput.value = curA;
-    if (uInput && document.activeElement !== uInput) uInput.value = curU;
-    if (aHint) {
-      aHint.className = "rf-tpl-hint" + (curA ? " ok" : "");
-      aHint.innerHTML = curA
-        ? '<i class="fas fa-check-circle"></i> Saved. Used by reviewer.html (new-application alert) and reviewer-dashboard.html (review-submitted alert).'
-        : "Not set \u2014 admin alert emails are skipped. Used for: new reviewer application, review submitted by a reviewer.";
-    }
-    if (uHint) {
-      uHint.className = "rf-tpl-hint" + (curU ? " ok" : "");
-      uHint.innerHTML = curU
-        ? '<i class="fas fa-check-circle"></i> Saved. Used for: approve / reject reply, review request, correction applied, revoke / restore.'
-        : "Not set \u2014 reviewer emails are skipped. Used for: approve / reject reply, review request, correction applied.";
-    }
-  }
-  document.getElementById("tplAdminSave").addEventListener("click", () => {
-    const v = (document.getElementById("tplAdminId").value || "").trim();
-    try { if (v) localStorage.setItem("arcTplAdminId", v); else localStorage.removeItem("arcTplAdminId"); } catch (e) {}
-    tplUpdateUI();
-  });
-  document.getElementById("tplUserSave").addEventListener("click", () => {
-    const v = (document.getElementById("tplUserId").value || "").trim();
-    try { if (v) localStorage.setItem("arcTplUserId", v); else localStorage.removeItem("arcTplUserId"); } catch (e) {}
-    tplUpdateUI();
-  });
-  document.getElementById("tplAdminId").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); document.getElementById("tplAdminSave").click(); }
-  });
-  document.getElementById("tplUserId").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); document.getElementById("tplUserSave").click(); }
-  });
-  tplUpdateUI();
+  /* ---------------- email templates ----------------
+     No on-page boxes any more: both template IDs are set once in
+     email-config.js (works on every device). The localStorage keys
+     ("arcTplAdminId" / "arcTplUserId") are still honoured as a
+     back-compat override, and the old "arcReviewerTemplateId" key
+     still works as a last-resort fallback. */
 
   /* ---------------- wire-up ---------------- */
   document.getElementById("asBtn").addEventListener("click", asgAssign);
