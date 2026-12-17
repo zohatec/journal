@@ -508,10 +508,28 @@
     const meta = [];
     if (a.institution) meta.push('<i class="fas fa-university"></i> ' + esc(a.institution));
     if (a.country) meta.push('<i class="fas fa-globe-americas"></i> ' + esc(a.country));
+    if (a.designation) meta.push('<i class="fas fa-id-badge"></i> ' + esc(a.designation));
+    if (a.phone) meta.push('<i class="fas fa-phone-alt"></i> ' + esc(a.phone));
+    if (a.whatsapp) meta.push('<i class="fab fa-whatsapp"></i> ' + esc(a.whatsapp));
     const decided = [];
     if (st !== "pending") {
       if (a.decidedBy) decided.push("by " + esc(a.decidedBy));
       if (a.decidedAt) decided.push(esc(fmtDateTime(a.decidedAt)));
+    }
+    /* Task 48 — the Law-Anweshon-parity fields: expertise, qualifications, CV */
+    let extra = "";
+    if (Array.isArray(a.expertise) && a.expertise.length) {
+      extra += '<p class="user-meta"><i class="fas fa-layer-group"></i> ' + a.expertise.map((x) => esc(String(x))).join(", ") + "</p>";
+    }
+    if (a.qualifications) {
+      const q = String(a.qualifications);
+      extra += '<p class="user-meta"><i class="fas fa-graduation-cap"></i> ' +
+        esc(q.length > 320 ? q.slice(0, 320) + "…" : q) + "</p>";
+    }
+    if (a.cvUrl) {
+      extra += '<p class="user-meta"><i class="fas fa-file-alt"></i> CV/Resume: <a href="' + esc(a.cvUrl) +
+        '" target="_blank" rel="noopener" style="color:#1f3d7a;font-weight:600;">' +
+        esc(a.cvName || "Open uploaded file") + "</a></p>";
     }
     const profileLink = a.reviewerId
       ? "reviewer-profile.html?id=" + encodeURIComponent(a.reviewerId)
@@ -523,6 +541,7 @@
           '<div class="user-mail">' + esc(a.email || "") + "</div></div>" +
         "</div>" +
         (meta.length ? '<p class="user-meta">' + meta.join("<br>") + "</p>" : "") +
+        extra +
         '<p class="ra-applied"><i class="fas fa-clock"></i>Applied ' + esc(fmtDateTime(a.appliedAt)) +
           (decided.length ? " \u00b7 decided " + decided.join(" ") : "") + "</p>" +
         '<div class="user-foot btn-row">' +
