@@ -91,6 +91,43 @@
       text-decoration: none; transition: background .15s; }
     .rv-links a:hover { background: #eef2fa; }
 
+    /* Task 48 — Law-Anweshon-parity form parts (ARC colours) */
+    .form-group input[type="tel"] {
+      width: 100%; padding: .72rem .9rem; border: 1px solid #d3d8e2; border-radius: 9px;
+      font: inherit; font-size: .93rem; background: #fbfcfe; color: #222; transition: border-color .15s, box-shadow .15s;
+    }
+    .expertise-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: .55rem .7rem; }
+    .exp-chip { display: flex; align-items: center; gap: .5rem; background: #f7f9fd; border: 1px solid #e4e9f3;
+      border-radius: 9px; padding: .5rem .65rem; font-size: .86rem; font-weight: 500; color: #25355a;
+      cursor: pointer; transition: border-color .15s, background .15s; }
+    .exp-chip:hover { border-color: #1f3d7a; background: #eef2fa; }
+    .exp-chip input { accent-color: #1f3d7a; width: 16px; height: 16px; flex: 0 0 auto; cursor: pointer; }
+    .form-group textarea { width: 100%; box-sizing: border-box; padding: .72rem .9rem; border: 1px solid #d3d8e2;
+      border-radius: 9px; font: inherit; font-size: .93rem; background: #fbfcfe; color: #222;
+      transition: border-color .15s, box-shadow .15s; resize: vertical; min-height: 104px; }
+    .form-group textarea:focus { outline: none; border-color: #2a4a8d; background: #fff; box-shadow: 0 0 0 3px rgba(42,74,141,.13); }
+    .cv-drop { border: 2px dashed #c3cde3; border-radius: 11px; background: #f8fafd; padding: 1.25rem 1rem;
+      text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+    .cv-drop:hover, .cv-drop.dragover { border-color: #1f3d7a; background: #eef2fa; }
+    .cv-drop i { font-size: 1.45rem; color: #1f3d7a; display: block; margin-bottom: .4rem; }
+    .cv-drop b { color: #1c2b4a; font-size: .93rem; }
+    .cv-file { display: none; align-items: center; gap: .65rem; background: #eefaf0; border: 1px solid #bfe5c8;
+      border-radius: 10px; padding: .7rem .85rem; margin-top: .6rem; text-align: left; }
+    .cv-file.show { display: flex; }
+    .cv-file > i { color: #1e7b34; font-size: 1.05rem; }
+    .cv-file .fname { flex: 1; min-width: 0; font-size: .87rem; font-weight: 600; color: #1c2b4a; word-break: break-all; }
+    .cv-file .fsize { font-size: .75rem; color: #8a92a1; white-space: nowrap; }
+    .cv-remove { border: 1px solid #f2c2c2; background: #fff; color: #b91c1c; border-radius: 8px;
+      padding: .4rem .75rem; font: 600 .78rem 'Inter', sans-serif; cursor: pointer; display: inline-flex;
+      align-items: center; gap: .35rem; white-space: nowrap; }
+    .cv-remove:hover { background: #fdeeee; }
+    .confirm-list { display: flex; flex-direction: column; gap: .55rem; }
+    .confirm-item { display: flex; align-items: flex-start; gap: .6rem; background: #f8fafd; border: 1px solid #e4e9f3;
+      border-radius: 9px; padding: .65rem .8rem; font-size: .87rem; color: #4a5568; line-height: 1.6; cursor: pointer;
+      transition: border-color .15s, background .15s; }
+    .confirm-item:hover { border-color: #1f3d7a; }
+    .confirm-item input { accent-color: #1f3d7a; width: 16px; height: 16px; margin-top: .2rem; flex: 0 0 auto; cursor: pointer; }
+
     @media (max-width: 640px) {
       .form-grid { grid-template-columns: 1fr; }
       .rv-steps { grid-template-columns: 1fr; }
@@ -222,7 +259,8 @@
         <div class="rv-step">
           <span class="n">1</span>
           <h3>Apply</h3>
-          <p>Fill in the short form below. No account or fee is needed — it takes about two minutes.</p>
+          <p>Fill in the form below — no account or fee is needed. Complete every
+            section honestly; it takes just a few minutes.</p>
         </div>
         <div class="rv-step">
           <span class="n">2</span>
@@ -259,6 +297,7 @@
       <span class="rv-kicker"><i class="fas fa-file-signature"></i> Application</span>
       <h2>Reviewer Application Form</h2>
       <p class="form-intro" style="margin:0 0 1.4rem;color:#66707f;font-size:.93rem;line-height:1.6;">
+        Complete every section honestly — reviewer access is granted only after editorial verification and availability review.<br>
         Fields marked with a star (<span style="color:#c0392b;">*</span>) are required.
         Your details are visible to the editorial board only — they are used to evaluate your application
         and, once approved, to build your public reviewer profile (name, institution and country only).</p>
@@ -274,14 +313,83 @@
           <input type="email" id="rvEmail" placeholder="e.g. rakib@example.com" autocomplete="email">
           <div class="file-hint">The editorial board uses this to contact you — it stays private</div>
         </div>
+
+        <div class="form-group full">
+          <label>Primary expertise (select all that apply) <span class="req">*</span></label>
+          <div class="file-hint" style="margin-bottom:.55rem;">Choose every area that matches your professional background.</div>
+          <div class="expertise-grid" id="expertiseGrid">
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Arts &amp; Culture"> Arts &amp; Culture</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Comparative &amp; International Studies"> Comparative &amp; International Studies</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Economics &amp; Business"> Economics &amp; Business</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Education Studies"> Education Studies</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Future &amp; Space Studies"> Future &amp; Space Studies</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Health, Psychology &amp; Bioethics"> Health, Psychology &amp; Bioethics</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="History &amp; Memory Studies"> History &amp; Memory Studies</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Human Rights &amp; Indigenous Studies"> Human Rights &amp; Indigenous Studies</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Interdisciplinary Studies"> Interdisciplinary Studies</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Law &amp; Environment"> Law &amp; Environment</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Law &amp; Justice"> Law &amp; Justice</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Migration &amp; Geopolitics"> Migration &amp; Geopolitics</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Philosophy &amp; Ethics"> Philosophy &amp; Ethics</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Technology &amp; Digital Studies"> Technology &amp; Digital Studies</label>
+            <label class="exp-chip"><input type="checkbox" class="exp-check" value="Other"> Other</label>
+          </div>
+        </div>
+
         <div class="form-group">
+          <label for="rvPhone">Phone Number <span class="req">*</span></label>
+          <input type="tel" id="rvPhone" placeholder="+880 1XXX-XXXXXX" autocomplete="tel">
+        </div>
+        <div class="form-group">
+          <label for="rvWhatsapp">WhatsApp Number <span class="req">*</span></label>
+          <input type="tel" id="rvWhatsapp" placeholder="+880 1XXX-XXXXXX" autocomplete="tel">
+          <div class="file-hint">The editorial board may contact you here about review assignments</div>
+        </div>
+
+        <div class="form-group full">
           <label for="rvInstitution">Institution / Affiliation <span class="req">*</span></label>
           <input type="text" id="rvInstitution" placeholder="e.g. University of Rajshahi" autocomplete="organization">
           <div class="file-hint">Your university, college, institute or organisation</div>
         </div>
+
         <div class="form-group">
           <label for="rvCountry">Country <span class="req">*</span></label>
           <input type="text" id="rvCountry" placeholder="e.g. Bangladesh" autocomplete="country-name">
+        </div>
+        <div class="form-group">
+          <label for="rvDesignation">Designation <span class="req">*</span></label>
+          <input type="text" id="rvDesignation" placeholder="e.g. Assistant Professor" autocomplete="organization-title">
+        </div>
+
+        <div class="form-group full">
+          <label>Upload CV / resume <span class="req">*</span></label>
+          <div class="cv-drop" id="cvDrop" role="button" tabindex="0" aria-label="Upload your CV">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <b>Drop your CV here or browse files</b>
+            <div class="file-hint" style="margin-top:.35rem;">PDF, DOC, DOCX or TXT · Maximum 10 MB</div>
+          </div>
+          <input type="file" id="cvInput" accept=".pdf,.doc,.docx,.txt" hidden>
+          <div class="cv-file" id="cvFileBox">
+            <i class="fas fa-file-alt"></i>
+            <span class="fname" id="cvFileName"></span>
+            <span class="fsize" id="cvFileSize"></span>
+            <button type="button" class="cv-remove" id="cvRemove"><i class="fas fa-times-circle"></i> Remove</button>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label for="rvQualifications">Qualifications <span class="req">*</span></label>
+          <textarea id="rvQualifications" rows="4" placeholder="Degrees, certifications, professional standing, or relevant training"></textarea>
+        </div>
+
+        <div class="form-group full">
+          <label>Confirmations <span class="req">*</span></label>
+          <div class="confirm-list">
+            <label class="confirm-item"><input type="checkbox" id="cfAge"><span>I confirm that I am at least 18 years old.</span></label>
+            <label class="confirm-item"><input type="checkbox" id="cfCoi"><span>I will disclose conflicts of interest and review manuscripts independently.</span></label>
+            <label class="confirm-item"><input type="checkbox" id="cfResp"><span>I accept the reviewer responsibilities, confidentiality rules, and editorial decisions.</span></label>
+            <label class="confirm-item"><input type="checkbox" id="cfTerms"><span>I agree to the Terms &amp; Conditions and Privacy Policy.</span></label>
+          </div>
         </div>
       </div>
 
@@ -364,6 +472,21 @@
   const emailEl = document.getElementById("rvEmail");
   const instEl = document.getElementById("rvInstitution");
   const countryEl = document.getElementById("rvCountry");
+  const phoneEl = document.getElementById("rvPhone");
+  const waEl = document.getElementById("rvWhatsapp");
+  const desigEl = document.getElementById("rvDesignation");
+  const qualEl = document.getElementById("rvQualifications");
+  const expChecks = Array.from(document.querySelectorAll(".exp-check"));
+  const cfAge = document.getElementById("cfAge");
+  const cfCoi = document.getElementById("cfCoi");
+  const cfResp = document.getElementById("cfResp");
+  const cfTerms = document.getElementById("cfTerms");
+  const cvDrop = document.getElementById("cvDrop");
+  const cvInput = document.getElementById("cvInput");
+  const cvFileBox = document.getElementById("cvFileBox");
+  const cvFileName = document.getElementById("cvFileName");
+  const cvFileSize = document.getElementById("cvFileSize");
+  const cvRemove = document.getElementById("cvRemove");
   const submitBtn = document.getElementById("applyBtn");
   const statusBox = document.getElementById("statusBox");
   const originalBtnHtml = submitBtn.innerHTML;
@@ -376,30 +499,142 @@
   function validateApplication(v) {
     if (!v.fullName || v.fullName.trim().length < 2) return "Please enter your full name.";
     if (!v.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim())) return "Please enter a valid email address.";
+    if (!Array.isArray(v.expertise) || v.expertise.length < 1) return "Please choose at least one area of expertise.";
+    if (!v.phone || !/^[+()0-9\-\s]{6,25}$/.test(v.phone.trim())) return "Please enter a valid phone number (digits only, 6\u201325 characters).";
+    if (!v.whatsapp || !/^[+()0-9\-\s]{6,25}$/.test(v.whatsapp.trim())) return "Please enter a valid WhatsApp number (digits only, 6\u201325 characters).";
     if (!v.institution || v.institution.trim().length < 2) return "Please enter your institution or affiliation.";
     if (!v.country || v.country.trim().length < 2) return "Please enter your country.";
+    if (!v.designation || v.designation.trim().length < 2) return "Please enter your designation (e.g. Assistant Professor).";
+    if (!v.cv) return "Please upload your CV / resume (PDF, DOC, DOCX or TXT, maximum 10 MB).";
+    if (!v.qualifications || v.qualifications.trim().length < 5) return "Please describe your qualifications (degrees, certifications, professional standing).";
+    if (!v.confirmedAge || !v.confirmedCOI || !v.confirmedResponsibilities || !v.confirmedTerms)
+      return "Please tick all four confirmation boxes before submitting.";
     return null;
   }
   function rvEmailParams(adminEmail, v, appId) {
     const dashLink = new URL("admin.html", location.href).href;
+    const expList = Array.isArray(v.expertise) ? v.expertise.join(", ") : "";
     return {
       to_email: adminEmail, email: adminEmail, recipient: adminEmail,
       from_name: "ARC Journals Website",
       subject: "New reviewer application: " + (v.fullName || "unknown"),
       applicant_name: v.fullName || "", applicant_email: v.email || "",
       applicant_institution: v.institution || "", applicant_country: v.country || "",
+      applicant_phone: v.phone || "", applicant_whatsapp: v.whatsapp || "",
+      applicant_designation: v.designation || "", applicant_expertise: expList,
+      applicant_qualifications: v.qualifications || "",
+      cv_link: v.cvUrl || "", cv_name: v.cvName || "",
       application_id: appId || "",
       admin_link: dashLink,
       message: "A new reviewer application has arrived on ARC Journals.\n\n" +
         "Name: " + (v.fullName || "-") + "\n" +
         "Email: " + (v.email || "-") + "\n" +
+        "Expertise: " + (expList || "-") + "\n" +
+        "Phone: " + (v.phone || "-") + "\n" +
+        "WhatsApp: " + (v.whatsapp || "-") + "\n" +
         "Institution: " + (v.institution || "-") + "\n" +
-        "Country: " + (v.country || "-") + "\n\n" +
+        "Country: " + (v.country || "-") + "\n" +
+        "Designation: " + (v.designation || "-") + "\n\n" +
+        "Qualifications: " + (v.qualifications || "-") + "\n\n" +
+        "CV/Resume: " + (v.cvUrl || "-") + "\n\n" +
         "Open the admin dashboard to approve or reject it:\n" + dashLink +
         (appId ? "\n\nApplication ID: " + appId : "")
     };
   }
   /* ---------------- RV-CORE-END ---------------- */
+
+  /* ---------------- Task 48 — CV upload (same Worker as submit.html) ---------------- */
+  const WORKER_URL = "https://journal-upload.ssbcpoint.workers.dev";
+  const WORKER_FILE_FIELD = "file";
+  const UPLOAD_TIMEOUT_MS = 90000; /* 90 seconds */
+  const CV_MAX_BYTES = 10 * 1024 * 1024; /* 10 MB */
+  const CV_OK_EXT = [".pdf", ".doc", ".docx", ".txt"];
+
+  let cvFile = null;
+
+  function fetchWithTimeout(url, options, ms) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+  }
+  async function uploadToWorker(file, label) {
+    const fd = new FormData();
+    fd.append(WORKER_FILE_FIELD, file, file.name);
+    let res;
+    try {
+      res = await fetchWithTimeout(WORKER_URL, { method: "POST", body: fd }, UPLOAD_TIMEOUT_MS);
+    } catch (err) {
+      if (err.name === "AbortError") {
+        throw new Error(label + " upload is taking longer than " + (UPLOAD_TIMEOUT_MS / 1000) + " seconds. Please check your internet connection, or try a smaller file.");
+      }
+      throw new Error(label + " upload failed (network/server error). Details: " + err.message);
+    }
+    if (!res.ok) {
+      let errText = "";
+      try { errText = (await res.text()).slice(0, 200); } catch (e) {}
+      throw new Error(label + " upload failed — server returned code " + res.status + (errText ? ". Server said: " + esc(errText) : ""));
+    }
+    const text = (await res.text()).trim();
+    let url = null;
+    try {
+      const j = JSON.parse(text);
+      url = (typeof j === "string") ? j : (j.url || j.fileUrl || j.path || j.link || j.data || null);
+    } catch (e) { url = text; }
+    if (!url || !/^https?:\/\//i.test(url)) {
+      throw new Error("Could not read the uploaded " + label.toLowerCase() + " URL from the server response. Response: " + esc(text.slice(0, 150)));
+    }
+    return url;
+  }
+  function validateCvFile(f) {
+    if (!f) return "Please choose a file first.";
+    const name = String(f.name || "").toLowerCase();
+    if (!CV_OK_EXT.some((ext) => name.endsWith(ext))) return "Unsupported file type — please upload a PDF, DOC, DOCX or TXT file.";
+    if (f.size > CV_MAX_BYTES) return "The file is too large — maximum size is 10 MB.";
+    if (f.size <= 0) return "The selected file appears to be empty.";
+    return null;
+  }
+  function humanSize(bytes) {
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return Math.max(1, Math.round(bytes / 1024)) + " KB";
+  }
+  function setCvFile(f, silent) {
+    const err = validateCvFile(f);
+    if (err) {
+      if (!silent) setStatus("error", '<i class="fas fa-exclamation-circle"></i> ' + err);
+      return;
+    }
+    cvFile = f;
+    cvInput.value = "";
+    cvFileName.textContent = f.name;
+    cvFileSize.textContent = humanSize(f.size);
+    cvFileBox.classList.add("show");
+    cvDrop.style.display = "none";
+  }
+  function clearCvFile() {
+    cvFile = null;
+    cvInput.value = "";
+    cvFileName.textContent = "";
+    cvFileSize.textContent = "";
+    cvFileBox.classList.remove("show");
+    cvDrop.style.display = "";
+  }
+  cvDrop.addEventListener("click", () => cvInput.click());
+  cvDrop.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cvInput.click(); }
+  });
+  cvInput.addEventListener("change", () => {
+    if (cvInput.files && cvInput.files[0]) setCvFile(cvInput.files[0]);
+  });
+  ["dragenter", "dragover"].forEach((ev) => cvDrop.addEventListener(ev, (e) => {
+    e.preventDefault(); e.stopPropagation(); cvDrop.classList.add("dragover");
+  }));
+  ["dragleave", "drop"].forEach((ev) => cvDrop.addEventListener(ev, (e) => {
+    e.preventDefault(); e.stopPropagation(); cvDrop.classList.remove("dragover");
+  }));
+  cvDrop.addEventListener("drop", (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) setCvFile(e.dataTransfer.files[0]);
+  });
+  cvRemove.addEventListener("click", clearCvFile);
 
   function setStatus(type, html) {
     statusBox.className = "status-box " + type;
@@ -420,8 +655,18 @@
     const v = {
       fullName: nameEl.value.trim(),
       email: emailEl.value.trim(),
+      expertise: expChecks.filter((c) => c.checked).map((c) => c.value),
+      phone: phoneEl.value.trim(),
+      whatsapp: waEl.value.trim(),
       institution: instEl.value.trim(),
-      country: countryEl.value.trim()
+      country: countryEl.value.trim(),
+      designation: desigEl.value.trim(),
+      cv: cvFile,
+      qualifications: qualEl.value.trim(),
+      confirmedAge: cfAge.checked,
+      confirmedCOI: cfCoi.checked,
+      confirmedResponsibilities: cfResp.checked,
+      confirmedTerms: cfTerms.checked
     };
     const vErr = validateApplication(v);
     if (vErr) { setStatus("error", '<i class="fas fa-exclamation-circle"></i> ' + vErr); return; }
@@ -431,12 +676,28 @@
     submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
 
     try {
+      setStatus("loading", '<i class="fas fa-cloud-upload-alt"></i> <b>Uploading your CV...</b>');
+      const cvUrl = await uploadToWorker(cvFile, "CV");
+      v.cvUrl = cvUrl;
+      v.cvName = cvFile.name;
+
       setStatus("loading", '<i class="fas fa-spinner fa-spin"></i> <b>Sending your application...</b>');
       const docRef = await addDoc(collection(db, "reviewerApplications"), {
         fullName: v.fullName,
         email: v.email,
+        expertise: v.expertise,
+        phone: v.phone,
+        whatsapp: v.whatsapp,
         institution: v.institution,
         country: v.country,
+        designation: v.designation,
+        qualifications: v.qualifications,
+        cvUrl: cvUrl,
+        cvName: cvFile.name,
+        confirmedAge: true,
+        confirmedCOI: true,
+        confirmedResponsibilities: true,
+        confirmedTerms: true,
         status: "pending",
         appliedAt: Date.now()
       });
@@ -475,6 +736,7 @@
         '<br><small>Please check your spam folder if you expect an email and do not see it — marking it "Not Spam" helps future emails reach you.</small>');
 
       form.reset();
+      clearCvFile();
       window.scrollTo({ top: form.offsetTop - 100, behavior: "smooth" });
 
     } catch (err) {
