@@ -31,6 +31,11 @@
   .btn { border: none; padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font: 600 .84rem 'Inter', sans-serif;
     text-decoration: none; display: inline-flex; align-items: center; gap: .45rem; }
   .btn-view { background: #fff; color: #1f3d7a; border: 1px solid #c9d3e8; } .btn-view:hover { background: #f0f4fb; }
+  /* inline View / Download links (review modal file line) — the file never
+     auto-downloads any more: View opens it for reading, Download saves it */
+  .mini-lnk { background: none; border: none; padding: 0; color: #1f3d7a; font: inherit; font-size: inherit;
+    font-weight: 700; cursor: pointer; text-decoration: underline; }
+  .mini-lnk:hover { color: #16305f; }
   .btn-logout { background: #555; color: #fff; } .btn-logout:hover { background: #444; }
   .btn-send { background: #1f3d7a; color: #fff; } .btn-send:hover { background: #16305f; }
 
@@ -327,6 +332,7 @@
     return (ls || cfg || legacyReviewerTplId()).trim();
   }
   function adminTplId() { return resolveTpl("admin"); }
+  function userTplId() { return resolveTpl("user"); }
 
   let emailjsReady = false;
   try {
@@ -344,6 +350,40 @@
     }
     if (sent > 0) return { ok: true };
     return { ok: false, why: lastErr || "all sends failed" };
+  }
+
+  /* Review-submitted confirmation to the REVIEWER's own inbox (Template-2,
+     the user-notification template) — until now only the editors got mail */
+  async function sendReviewerThanks(rw) {
+    const tpl = userTplId();
+    if (!tpl) return { skipped: true, why: "no template configured" };
+    if (!emailjsReady) return { skipped: true, why: "email service unavailable" };
+    const dashLink = new URL("reviewer-dashboard.html", location.href).href;
+    const title = (rw && rw.submissionTitle) || "your assigned article";
+    const to = (rw && rw.reviewerEmail) || myEmail;
+    const nm = (rw && rw.reviewerName) || myName || "Reviewer";
+    const params = {
+      to_email: to, email: to, recipient: to,
+      from_name: "ARC Journals Editorial Board",
+      full_name: nm, name: nm, user_name: nm,
+      subject: "ARC Journals \u2014 thank you for your review",
+      decision: "review-received",
+      view_link: dashLink, link: dashLink, profile_link: dashLink,
+      message: "Dear " + nm + ",\n\n" +
+        "Thank you for submitting your review of \"" + title + "\".\n\n" +
+        "The editorial board has been notified and will apply your corrections. " +
+        "Your review is recorded on your Reviewer Dashboard and counts toward your Certificate of Appreciation.\n\n" +
+        "Open your Reviewer Dashboard:\n" + dashLink + "\n\n" +
+        "Thank you for supporting quality research publishing.\n\n\u2014 ARC Journals Editorial Board"
+    };
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, tpl, params);
+      return { ok: true };
+    } catch (e) {
+      const why = (e && (e.text || e.message)) ? String(e.text || e.message) : String(e);
+      console.warn("[ARC reviewer-dash] reviewer email failed:", why);
+      return { ok: false, why };
+    }
   }
 
   /* ---------------- state ---------------- */
@@ -578,7 +618,10 @@
         noteHTML +
         '<div class="user-foot btn-row">' +
           '<button class="btn btn-send rd-review" data-id="' + esc(a.id) + '"><i class="fas fa-pen-fancy"></i> Write review</button>' +
-          (fileUrl ? '<a class="btn btn-view" href="' + esc(fileUrl) + '" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Open article file</a>' : "") +
+          (fileUrl
+            ? '<button type="button" class="btn btn-view lnk-view" data-url="' + esc(fileUrl) + '"><i class="fas fa-eye"></i> View file</button>' +
+              '<button type="button" class="btn btn-view lnk-dl" data-url="' + esc(fileUrl) + '"><i class="fas fa-download"></i> Download</button>'
+            : "") +
         "</div>" +
       "</div>";
   }
@@ -618,7 +661,10 @@
           '<div class="rw-comments">' + esc(rw.comments || "") + "</div>" +
         "</details>" +
         '<div class="user-foot btn-row">' +
-          (fileUrl ? '<a class="btn btn-view" href="' + esc(fileUrl) + '" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Open article file</a>' : "") +
+          (fileUrl
+            ? '<button type="button" class="btn btn-view lnk-view" data-url="' + esc(fileUrl) + '"><i class="fas fa-eye"></i> View file</button>' +
+              '<button type="button" class="btn btn-view lnk-dl" data-url="' + esc(fileUrl) + '"><i class="fas fa-download"></i> Download</button>'
+            : "") +
         "</div>" +
       "</div>";
   }
@@ -645,7 +691,7 @@
       "<b>Article:</b> " + esc(a.submissionTitle || "(untitled)") + "<br>" +
       ((sub && sub.fullName) ? "<b>Author:</b> " + esc(sub.fullName) + "<br>" : "") +
       ((sub && sub.category) ? "<b>Category:</b> " + esc(sub.category) + "<br>" : "") +
-      ((sub && sub.fileUrl) ? '<b>File:</b> <a href="' + esc(sub.fileUrl) + '" target="_blank" rel="noopener">open the article file in a new tab</a><br>' : "") +
+      ((sub && sub.fileUrl) ? '<b>File:</b> <button type="button" class="mini-lnk lnk-view" data-url="' + esc(sub.fileUrl) + '">View file</button> \u00b7 <button type="button" class="mini-lnk lnk-dl" data-url="' + esc(sub.fileUrl) + '">Download</button><br>' : "") +
       (a.note ? "<b>Note from the editor:</b> " + esc(a.note) : "");
     document.getElementById("rmRec").value = "";
     document.getElementById("rmRating").value = "";
@@ -659,6 +705,82 @@
   document.getElementById("rmClose").addEventListener("click", closeReviewModal);
   document.getElementById("revModal").addEventListener("click", (e) => {
     if (e.target === e.currentTarget) closeReviewModal();
+  });
+
+  /* ============================================================
+     VIEW / DOWNLOAD FILE BUTTONS
+     The upload server sends every file as a download (attachment), so a
+     plain link saves the file instead of showing it. These two helpers —
+     the same ones admin.html uses — make View open the file for reading
+     (PDF in the browser's own viewer, Word via Google's document viewer)
+     while Download is an explicit, separate button.
+     ============================================================ */
+  function fileNameFromUrl(url) {
+    try {
+      const u = decodeURIComponent(String(url).split("?")[0].split("#")[0]);
+      const last = u.substring(u.lastIndexOf("/") + 1);
+      return last || "article";
+    } catch (e) { return "article"; }
+  }
+  function fileExtOf(url) {
+    const n = fileNameFromUrl(url);
+    const i = n.lastIndexOf(".");
+    return i === -1 ? "" : n.slice(i + 1).toLowerCase();
+  }
+  function isDocUrl(url) {
+    return fileExtOf(url) === "doc" || fileExtOf(url) === "docx";
+  }
+  async function openFilePreview(url) {
+    if (!url) return;
+    if (isDocUrl(url)) {
+      /* Word files: open Google's document viewer in a new tab — the
+         document is shown without triggering a download */
+      window.open("https://docs.google.com/viewer?url=" + encodeURIComponent(url) + "&embedded=true", "_blank");
+      return;
+    }
+    const w = window.open("", "_blank"); /* opened during the click, before any await */
+    try {
+      if (w) w.document.write("<!doctype html><html><head><title>Loading file…</title></head>" +
+        "<body style=\"font-family:sans-serif;color:#66707f;padding:2rem\">Loading the file…</body></html>");
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      let blob = await res.blob();
+      if (blob.type !== "application/pdf") blob = new Blob([blob], { type: "application/pdf" });
+      const objUrl = URL.createObjectURL(blob);
+      if (w) w.location.replace(objUrl); else window.open(objUrl, "_blank");
+      setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+    } catch (err) {
+      console.warn("[ARC reviewer-dash] preview fetch failed:", err);
+      if (w) w.close();
+      window.open(url, "_blank"); /* fallback: open the direct link */
+    }
+  }
+  async function downloadFile(url, name) {
+    if (!url) return;
+    const fname = name || fileNameFromUrl(url);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objUrl; a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
+    } catch (err) {
+      console.warn("[ARC reviewer-dash] download fetch failed:", err);
+      const a = document.createElement("a"); /* fallback: let the host serve the file */
+      a.href = url; a.download = fname; a.target = "_blank"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  }
+  /* One delegated listener covers every .lnk-view / .lnk-dl button, no
+     matter when its card is rendered (assignments, history, review modal). */
+  document.addEventListener("click", (e) => {
+    const v = e.target.closest(".lnk-view");
+    if (v) { openFilePreview(v.dataset.url || ""); return; }
+    const d = e.target.closest(".lnk-dl");
+    if (d) { downloadFile(d.dataset.url || "", d.dataset.name || ""); }
   });
 
   document.getElementById("rdSubmit").addEventListener("click", async () => {
@@ -700,11 +822,14 @@
         reviewerEmail: myEmail, recommendation: rec, rating: rating, comments: comments
       };
       const mail = await sendAdminAlert(rw);
+      const mine = await sendReviewerThanks(rw);
       closeReviewModal();
       let note = '<i class="fas fa-check-circle"></i> <b>Review submitted — thank you!</b> The editorial board has been notified and will apply your corrections.';
       if (mail.ok) note += "<br><small>Notification email sent to the editorial board.</small>";
       else if (mail.skipped) note += '<br><small>Note: the email alert was skipped (' + esc(mail.why) + ') — your review itself is safely saved.</small>';
       else note += '<br><small>Note: the email alert could not be sent (' + esc(mail.why) + ') — your review itself is safely saved.</small>';
+      if (mine.ok) note += "<br><small>A confirmation email was also sent to you at <b>" + esc(rw.reviewerEmail || myEmail) + "</b>.</small>";
+      else if (!mine.skipped) note += '<br><small>Your confirmation email could not be sent (' + esc(mine.why || "") + ') — the review itself is safely saved.</small>';
       note += '<br><small>Please check your spam folder if you expected an email and do not see one.</small>';
       setStatus("ok", note);
       await loadDashboard();

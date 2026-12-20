@@ -33,6 +33,11 @@
   .btn { border: none; padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font: 600 .84rem 'Inter', sans-serif;
     text-decoration: none; display: inline-flex; align-items: center; gap: .45rem; }
   .btn-view { background: #fff; color: #1f3d7a; border: 1px solid #c9d3e8; } .btn-view:hover { background: #f0f4fb; }
+  /* inline View / Download links (CV line, review boxes) — the file never
+     auto-downloads any more: View opens it for reading, Download saves it */
+  .mini-lnk { background: none; border: none; padding: 0; color: #1f3d7a; font: inherit; font-size: inherit;
+    font-weight: 700; cursor: pointer; text-decoration: underline; }
+  .mini-lnk:hover { color: #16305f; }
   .btn-logout { background: #555; color: #fff; } .btn-logout:hover { background: #444; }
 
   /* ---- overview stats ---- */
@@ -527,9 +532,11 @@
         esc(q.length > 320 ? q.slice(0, 320) + "…" : q) + "</p>";
     }
     if (a.cvUrl) {
-      extra += '<p class="user-meta"><i class="fas fa-file-alt"></i> CV/Resume: <a href="' + esc(a.cvUrl) +
-        '" target="_blank" rel="noopener" style="color:#1f3d7a;font-weight:600;">' +
-        esc(a.cvName || "Open uploaded file") + "</a></p>";
+      /* View (read on screen) and Download are separate options — clicking
+         the CV line no longer starts a download straight away */
+      extra += '<p class="user-meta"><i class="fas fa-file-alt"></i> CV/Resume: <b>' + esc(a.cvName || "uploaded file") + '</b> &nbsp;\u00b7&nbsp; ' +
+        '<button type="button" class="mini-lnk lnk-view" data-url="' + esc(a.cvUrl) + '">View</button> \u00b7 ' +
+        '<button type="button" class="mini-lnk lnk-dl" data-url="' + esc(a.cvUrl) + '" data-name="' + esc(a.cvName || "") + '">Download</button></p>';
     }
     const profileLink = a.reviewerId
       ? "reviewer-profile.html?id=" + encodeURIComponent(a.reviewerId)
@@ -981,7 +988,10 @@
         '<p class="user-meta">' + meta.join("<br>") + "</p>" +
         noteHTML + rwHTML +
         '<div class="user-foot btn-row">' +
-          (fileUrl ? '<a class="btn btn-view" href="' + esc(fileUrl) + '" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Open article file</a>' : "") +
+          (fileUrl
+            ? '<button type="button" class="btn btn-view lnk-view" data-url="' + esc(fileUrl) + '"><i class="fas fa-eye"></i> View file</button>' +
+              '<button type="button" class="btn btn-view lnk-dl" data-url="' + esc(fileUrl) + '"><i class="fas fa-download"></i> Download</button>'
+            : "") +
           (st === "completed"
             ? '<button class="btn btn-approve asg-apply" data-id="' + esc(a.id) + '"><i class="fas fa-flag-checkered"></i> Mark correction applied &amp; notify reviewer</button>'
             : "") +
@@ -1114,6 +1124,82 @@
     btn.disabled = false;
     btn.innerHTML = oldBtn;
   }
+
+  /* ============================================================
+     VIEW / DOWNLOAD FILE BUTTONS
+     The upload server sends every file as a download (attachment), so a
+     plain link saves the file instead of showing it. These two helpers —
+     the same ones admin.html uses — make View open the file for reading
+     (PDF in the browser's own viewer, Word via Google's document viewer)
+     while Download is an explicit, separate button.
+     ============================================================ */
+  function fileNameFromUrl(url) {
+    try {
+      const u = decodeURIComponent(String(url).split("?")[0].split("#")[0]);
+      const last = u.substring(u.lastIndexOf("/") + 1);
+      return last || "article";
+    } catch (e) { return "article"; }
+  }
+  function fileExtOf(url) {
+    const n = fileNameFromUrl(url);
+    const i = n.lastIndexOf(".");
+    return i === -1 ? "" : n.slice(i + 1).toLowerCase();
+  }
+  function isDocUrl(url) {
+    return fileExtOf(url) === "doc" || fileExtOf(url) === "docx";
+  }
+  async function openFilePreview(url) {
+    if (!url) return;
+    if (isDocUrl(url)) {
+      /* Word files: open Google's document viewer in a new tab — the
+         document is shown without triggering a download */
+      window.open("https://docs.google.com/viewer?url=" + encodeURIComponent(url) + "&embedded=true", "_blank");
+      return;
+    }
+    const w = window.open("", "_blank"); /* opened during the click, before any await */
+    try {
+      if (w) w.document.write("<!doctype html><html><head><title>Loading file…</title></head>" +
+        "<body style=\"font-family:sans-serif;color:#66707f;padding:2rem\">Loading the file…</body></html>");
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      let blob = await res.blob();
+      if (blob.type !== "application/pdf") blob = new Blob([blob], { type: "application/pdf" });
+      const objUrl = URL.createObjectURL(blob);
+      if (w) w.location.replace(objUrl); else window.open(objUrl, "_blank");
+      setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+    } catch (err) {
+      console.warn("[ARC reviewer-admin] preview fetch failed:", err);
+      if (w) w.close();
+      window.open(url, "_blank"); /* fallback: open the direct link */
+    }
+  }
+  async function downloadFile(url, name) {
+    if (!url) return;
+    const fname = name || fileNameFromUrl(url);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objUrl; a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
+    } catch (err) {
+      console.warn("[ARC reviewer-admin] download fetch failed:", err);
+      const a = document.createElement("a"); /* fallback: let the host serve the file */
+      a.href = url; a.download = fname; a.target = "_blank"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  }
+  /* One delegated listener covers every .lnk-view / .lnk-dl button, no
+     matter when its card is rendered (applications, assignments, modal). */
+  document.addEventListener("click", (e) => {
+    const v = e.target.closest(".lnk-view");
+    if (v) { openFilePreview(v.dataset.url || ""); return; }
+    const d = e.target.closest(".lnk-dl");
+    if (d) { downloadFile(d.dataset.url || "", d.dataset.name || ""); }
+  });
 
   /* ---------------- email templates ----------------
      No on-page boxes any more: both template IDs are set once in

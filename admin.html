@@ -456,6 +456,7 @@
 
 <!-- ===== site scripts (same set and order as the other pages) ===== -->
 <script src="journals-data.js"></script>
+<script src="email-config.js"></script> <!-- both EmailJS template IDs live here (used by the published-article email) -->
 <script src="menu.js"></script>
 <script src="script.js"></script>
 <script src="footer.js"></script>
@@ -514,6 +515,16 @@
   let EMAILJS_REVIEW_TEMPLATE_ID = EMAILJS_REVIEW_TEMPLATE_DEFAULT;
   try { EMAILJS_REVIEW_TEMPLATE_ID = (localStorage.getItem("arcReviewTemplateId") || EMAILJS_REVIEW_TEMPLATE_DEFAULT || "").trim(); } catch (e) {}
   function rfReviewTplId() { return (EMAILJS_REVIEW_TEMPLATE_ID || "").trim(); }
+  /* The user-notification template (Template-2 in email-config.js) — used by
+     the "article published" email to the author. email-config.js is loaded
+     before this module, so window.ARC_EMAIL is available; the hard-coded ID
+     below is only a backstop if that file is ever missing. */
+  function arcUserTplId() {
+    let ls = "";
+    try { ls = (localStorage.getItem("arcTplUserId") || "").trim(); } catch (e) {}
+    const cfg = String((window.ARC_EMAIL && window.ARC_EMAIL.userTemplateId) || "template_oy7ynfj").trim();
+    return (ls || cfg).trim();
+  }
   let emailjsReady = false;
   try {
     if (typeof emailjs !== "undefined") { emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); emailjsReady = true; }
@@ -827,6 +838,15 @@
             reviewLog: arrayUnion({ by: myEmail, at: Date.now(), action: "approved", note: "Approved for publication" })
           });
           loadAll();
+          /* best-effort "Your article has been published" email to the author
+             (Template-2) — a failed email never blocks the publish itself */
+          const d = subs.find((s) => s.id === btn.dataset.id) || null;
+          if (d) {
+            const mail = await sendPublishedEmail(d);
+            if (mail.ok) console.log("[ARC admin] published email sent to " + d.email);
+            else if (mail.skipped) console.warn("[ARC admin] published email skipped:", mail.why || "");
+            else alert("The submission was published, but the notification email to the author could not be sent:\n" + (mail.why || ""));
+          }
         } catch (err) {
           console.error("[ARC admin] approve:", err);
           btn.disabled = false;
@@ -955,6 +975,43 @@
       const a = document.createElement("a"); /* fallback: let the host serve the file */
       a.href = url; a.download = fname; a.target = "_blank"; a.rel = "noopener";
       document.body.appendChild(a); a.click(); a.remove();
+    }
+  }
+
+  /* ============================================================
+     PUBLISHED-ARTICLE EMAIL TO THE AUTHOR (Template-2)
+     When an admin presses Approve / Publish, the author receives
+     "Your article has been published. Thank you for being with us."
+     Best-effort: a failed email never blocks the publish itself.
+     ============================================================ */
+  async function sendPublishedEmail(d) {
+    if (!d || !d.email) return { skipped: true, why: "the submission has no author email" };
+    const tpl = arcUserTplId();
+    if (!tpl) return { skipped: true, why: "no template configured" };
+    if (!emailjsReady) return { skipped: true, why: "email service unavailable" };
+    const viewLink = new URL("submission-view.html?sub=" + encodeURIComponent(d.id), location.href).href;
+    const nm = d.fullName || "Author";
+    const title = d.title || "your submission";
+    const params = {
+      to_email: d.email, email: d.email, recipient: d.email,
+      from_name: "ARC Journals Editorial Board",
+      full_name: nm, name: nm, user_name: nm,
+      title: title, article_title: title,
+      subject: "ARC Journals \u2014 your article has been published",
+      view_link: viewLink, link: viewLink, profile_link: viewLink,
+      message: "Dear " + nm + ",\n\n" +
+        "We are pleased to inform you that your article \"" + title + "\" has been approved by our editorial board and is now live on the site.\n\n" +
+        "Your article has been published. Thank you for being with us.\n\n" +
+        "Read it on ARC Journals:\n" + viewLink + "\n\n" +
+        "\u2014 ARC Journals Editorial Board"
+    };
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, tpl, params);
+      return { ok: true };
+    } catch (e) {
+      const why = (e && (e.text || e.message)) ? String(e.text || e.message) : String(e);
+      console.warn("[ARC admin] published email failed:", why);
+      return { ok: false, why };
     }
   }
 
