@@ -674,7 +674,9 @@
       await updateDoc(doc(db, "reviewerApplications", id), {
         status: "rejected", decidedBy: myEmail, decidedAt: Date.now()
       });
-      const mail = await sendTplEmail("user", raEmailParams(a, "rejected", ""));
+      /* Template-2 always shows its "Open on ARC Journals" button — a rejected
+         applicant is linked to the site home page instead of a dead button */
+      const mail = await sendTplEmail("user", raEmailParams(a, "rejected", new URL("/", location.href).href));
       raNote('<i class="fas fa-times-circle"></i> <b>' + esc(a.fullName || "Application") + ' rejected</b>' +
         (mail.ok ? " \u00b7 rejection email sent to " + esc(a.email || "") + "."
           : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ")."
@@ -905,12 +907,13 @@
       message: message
     };
   }
-  function appliedEmailParams(asg, rw) {
+  function appliedEmailParams(asg, rw, dashLink) {
     const title = (asg && asg.submissionTitle) || (rw && rw.submissionTitle) || "your assigned article";
     const message = "Dear " + ((asg && asg.reviewerName) || (rw && rw.reviewerName) || "reviewer") + ",\n\n" +
       "Thank you for your review of \"" + title + "\".\n\n" +
       "The editorial board has applied your corrections. The author has been asked to upload a corrected version of the article.\n\n" +
       "Your contribution is recorded on your Reviewer Dashboard and counts toward your Certificate of Appreciation.\n\n" +
+      "Open your Reviewer Dashboard:\n" + (dashLink || "(open reviewer-dashboard.html on the site)") + "\n\n" +
       "\u2014 ARC Journals Editorial Board";
     return {
       to_email: (asg && asg.reviewerEmail) || (rw && rw.reviewerEmail) || "",
@@ -920,7 +923,7 @@
       full_name: (asg && asg.reviewerName) || "Reviewer", name: (asg && asg.reviewerName) || "Reviewer", user_name: (asg && asg.reviewerName) || "Reviewer",
       subject: "Your review was applied: " + title,
       decision: "correction-applied",
-      profile_link: "",
+      profile_link: dashLink || "",
       message: message
     };
   }
@@ -1055,7 +1058,7 @@
           await updateDoc(doc(db, "reviewerReviews", rw.id), { applied: true, appliedBy: myEmail, appliedAt: Date.now() });
         } catch (e2) { console.warn("[ARC reviewer-admin] review applied-mark:", e2); }
       }
-      const mail = await sendTplEmail("user", appliedEmailParams(a, rw));
+      const mail = await sendTplEmail("user", appliedEmailParams(a, rw, new URL("reviewer-dashboard.html", location.href).href));
       asNoteLine('<i class="fas fa-flag-checkered"></i> <b>Correction applied</b>' +
         (mail.ok ? " \u00b7 thank-you email sent to " + esc(a.reviewerEmail || "") + "."
           : mail.skipped ? " \u00b7 no email sent (" + esc(mail.why) + ")."

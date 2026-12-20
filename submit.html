@@ -190,6 +190,7 @@
 
 </div>
 
+<script src="email-config.js"></script> <!-- the two EmailJS template IDs live here -->
 <script src="journals-data.js"></script>
 <script src="menu.js"></script>
 <script src="script.js"></script>
@@ -262,7 +263,18 @@
   // values in sync with admin.html.
   const EMAILJS_PUBLIC_KEY = "ttN27BmvjDkBRaCDP";
   const EMAILJS_SERVICE_ID = "service_2d8znb7";
-  const EMAILJS_TEMPLATE_ID = "template_2l9t2j8";
+  /* The confirmation email now goes through the shared user template
+     (Template-2 in email-config.js) — the free EmailJS plan has room for
+     only two templates, so the old dedicated submit template
+     (template_2l9t2j8) no longer exists. Same priority as the other
+     pages: localStorage "arcTplUserId" > email-config.js > hard-coded. */
+  let EMAILJS_TEMPLATE_ID = "template_oy7ynfj";
+  try {
+    const cfgTpl = String((window.ARC_EMAIL && window.ARC_EMAIL.userTemplateId) || "").trim();
+    const lsTpl = (localStorage.getItem("arcTplUserId") || "").trim();
+    if (cfgTpl) EMAILJS_TEMPLATE_ID = cfgTpl;
+    if (lsTpl) EMAILJS_TEMPLATE_ID = lsTpl;
+  } catch (e) {}
 
   let emailjsReady = false;
   try {
@@ -627,6 +639,7 @@
             submission_id: docRef.id,
             view_link: viewLink,
             link: viewLink,
+            profile_link: viewLink,
             message: "Dear " + fullNameEl.value.trim() + ", your submission '" + titleEl.value.trim() + "' has been received successfully. It will be published on ARC Journals after editorial approval."
           });
           emailNote = "A confirmation email has been sent to you." +
